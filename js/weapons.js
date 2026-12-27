@@ -36,6 +36,19 @@ window.WeaponSystem = (function () {
       auto: true,
       pellets: 1,
       spread: 9
+    },
+    flamethrower: {
+      id: 'flamethrower',
+      name: '🔥 LANZALLAMAS',
+      damage: 22,
+      magSize: 100,
+      fireRate: 0.08,
+      reloadTime: 0.95,
+      auto: true,
+      pellets: 1,
+      spread: 0,
+      isFlamethrower: true,
+      areaRadius: 68
     }
   };
 
@@ -91,11 +104,32 @@ window.WeaponSystem = (function () {
   }
 
   function cycleWeapon(arsenal, dir) {
-    const order = ['pistol', 'shotgun', 'smg'].filter((id) => arsenal.weapons[id].unlocked);
+    const order = ['pistol', 'shotgun', 'smg', 'flamethrower'].filter((id) => arsenal.weapons[id].unlocked);
     if (order.length <= 1) return false;
     const idx = order.indexOf(arsenal.currentId);
     const nextIdx = (idx + dir + order.length) % order.length;
     return switchWeapon(arsenal, order[nextIdx]);
+  }
+
+  function setWave9Flamethrower(arsenal, enabled) {
+    const f = arsenal.weapons.flamethrower;
+    if (enabled) {
+      f.unlocked = true;
+      f.ammo = getEffectiveMag(arsenal, f);
+      arsenal.currentId = 'flamethrower';
+      arsenal.reloading = false;
+      arsenal.reloadTimer = 0;
+    } else {
+      f.unlocked = false;
+      if (arsenal.currentId === 'flamethrower') {
+        const fallback = arsenal.weapons.smg.unlocked
+          ? 'smg'
+          : (arsenal.weapons.shotgun.unlocked ? 'shotgun' : 'pistol');
+        arsenal.currentId = fallback;
+        arsenal.reloading = false;
+        arsenal.reloadTimer = 0;
+      }
+    }
   }
 
   function startReload(arsenal) {
@@ -223,6 +257,7 @@ window.WeaponSystem = (function () {
     getEffectiveReload,
     switchWeapon,
     cycleWeapon,
+    setWave9Flamethrower,
     startReload,
     update,
     getUpgradeChoices

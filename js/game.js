@@ -206,8 +206,13 @@
     state.spawnTimer = 0.6;
 
     ui.bossHud.classList.add('hidden');
+    window.WeaponSystem.setWave9Flamethrower(state.arsenal, waveNum === 9);
     window.RetroAudio.setMusic('normal');
-    showBanner(`OLEADA ${waveNum}`, `ZOMBIES NIVEL ${level}`, 2.1);
+    if (waveNum === 9) {
+      showBanner('OLEADA 9 · 🔥 LANZALLAMAS', 'EXCLUSIVO OLEADA 9 · ¡DAÑO EN ÁREA CONTINUO!', 2.9);
+    } else {
+      showBanner(`OLEADA ${waveNum}`, `ZOMBIES NIVEL ${level}`, 2.1);
+    }
     updateHUD();
   }
 
@@ -216,6 +221,7 @@
     state.zombiesToSpawn = 0;
     state.zombies = [];
     state.orbs = [];
+    window.WeaponSystem.setWave9Flamethrower(state.arsenal, false);
     state.boss = window.Entities.createBoss(W, H);
 
     ui.bossHud.classList.remove('hidden');
@@ -227,6 +233,7 @@
 
   function onWaveCleared() {
     window.RetroAudio.playWaveClear();
+    window.WeaponSystem.setWave9Flamethrower(state.arsenal, false);
 
     if (state.mode === 'infinite') {
       saveRecords(state.score, state.wave);
@@ -335,6 +342,18 @@
     window.RetroAudio.playShoot(w.id);
 
     const baseDamage = window.WeaponSystem.getEffectiveDamage(arsenal, w);
+
+    // Daño continuo en área del Lanzallamas (exclusivo oleada 9)
+    if (w.isFlamethrower) {
+      const hitAny = resolveFlamethrowerArea(state.mouseX, state.mouseY, w.areaRadius, baseDamage);
+      if (hitAny) {
+        state.hitMarkerTimer = 0.12;
+        state.hitMarkerHeadshot = false;
+      }
+      updateHUD();
+      return;
+    }
+
     let anyHit = false;
     let anyHeadshot = false;
 
@@ -490,6 +509,70 @@
     return { hit: false, headshot: false };
   }
 
+  function circleIntersectsRect(cx, cy, r, rect) {
+    const closestX = Math.max(rect.x, Math.min(cx, rect.x + rect.w));
+    const closestY = Math.max(rect.y, Math.min(cy, rect.y + rect.h));
+    const dx = cx - closestX;
+    const dy = cy - closestY;
+    return dx * dx + dy * dy <= r * r;
+  }
+
+  function resolveFlamethrowerArea(cx, cy, radius, dmg) {
+    let anyHit = false;
+
+    // Partículas de fuego en la zona quemada
+    window.Entities.spawnParticles(state.particles, cx + (Math.random() - 0.5) * 32, cy + (Math.random() - 0.5) * 24, '#ff7b1c', 5, 0.75);
+    window.Entities.spawnParticles(state.particles, cx + (Math.random() - 0.5) * 24, cy + (Math.random() - 0.5) * 18, '#ffd93b', 3, 0.65);
+
+    // Recoger botiquines dentro del área
+    for (let i = 0; i < state.medkits.length; i++) {
+      const m = state.medkits[i];
+      if (!m.collected && circleIntersectsRect(cx, cy, radius * 0.7, m.hitRect)) {
+        m.collected = true;
+        const healed = Math.min(state.maxHp - state.hp, m.heal);
+        state.hp = Math.min(state.maxHp, state.hp + m.heal);
+        window.RetroAudio.playMedkit();
+        window.Entities.spawnParticles(state.particles, m.x, m.y - 6, '#39ff74', 12, 1);
+        window.Entities.addFloatingText(state.floatingTexts, m.x, m.y - 14, `+${healed || m.heal} VIDA`, '#48f078', 1.1);
+      }
+    }
+
+    // Dañar a TODOS los zombies dentro del área del lanzallamas
+    for (let i = 0; i < state.zombies.length; i++) {
+      const z = state.zombies[i];
+      if (z.dead) continue;
+
+      if (circleIntersectsRect(cx, cy, radius, z.bodyRect) || circleIntersectsRect(cx, cy, radius, z.headRect)) {
+        anyHit = true;
+        z.hp -= dmg;
+        z.hitFlashTimer = 0.06;
+
+        if (Math.random() < 0.45) {
+          window.Entities.spawnParticles(state.particles, z.x, z.y - 14 * z.scale, '#ff6a1a', 3, 0.7);
+        }
+        if (Math.random() < 0.35) {
+          window.Entities.addFloatingText(state.floatingTexts, z.x + (Math.random() - 0.5) * 14, z.y - 22 * z.scale, `-${dmg}`, '#ffb82e', 0.85);
+        }
+
+        if (z.hp <= 0) {
+          z.dead = true;
+          state.kills++;
+          state.score += 100 * z.level;
+          window.RetroAudio.playZombieDie();
+          window.Entities.spawnParticles(state.particles, z.x, z.y - 16 * z.scale, '#ff5917', 14, 1.15);
+          window.Entities.spawnParticles(state.particles, z.x, z.y - 16 * z.scale, '#ffd93b', 8, 1.0);
+
+          const dropChance = state.hp < 55 ? 0.28 : 0.15;
+          if (Math.random() < dropChance && state.medkits.length < 2) {
+            state.medkits.push(window.Entities.createMedkit(z.z, z.laneX, W, H));
+          }
+        }
+      }
+    }
+
+    return anyHit;
+  }
+
   /* ---------- ACTUALIZACIÓN DEL HUD ---------- */
   function updateHUD() {
     const hpPct = Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100));
@@ -534,7 +617,11 @@
     ui.weaponSlots.forEach((slot) => {
       const id = slot.dataset.weapon;
       const weaponObj = state.arsenal.weapons[id];
-      slot.classList.toggle('locked', !weaponObj.unlocked);
+      if (id === 'flamethrower') {
+        slot.classList.toggle('hidden', !weaponObj.unlocked);
+      } else {
+        slot.classList.toggle('locked', !weaponObj.unlocked);
+      }
       slot.classList.toggle('active', state.arsenal.currentId === id);
     });
   }
@@ -699,6 +786,18 @@
     }
     ctx.globalAlpha = 1;
 
+    // 7.5 Chorro de fuego continuo si estás disparando el Lanzallamas
+    const activeW = window.WeaponSystem.getCurrent(state.arsenal);
+    if (
+      state.screen === 'playing' &&
+      activeW.isFlamethrower &&
+      state.mouseDown &&
+      !state.arsenal.reloading &&
+      activeW.ammo > 0
+    ) {
+      window.Sprites.drawFlameStream(ctx, W, H, state.mouseX, state.mouseY, activeW.areaRadius, state.time);
+    }
+
     // 8. Pistola / Arma en la parte central inferior
     if (state.screen === 'playing' || state.screen === 'paused' || state.screen === 'upgrade') {
       const reloadProg = state.arsenal.reloading
@@ -812,6 +911,9 @@
         updateHUD();
       } else if (key === '3') {
         window.WeaponSystem.switchWeapon(state.arsenal, 'smg');
+        updateHUD();
+      } else if (key === '4') {
+        window.WeaponSystem.switchWeapon(state.arsenal, 'flamethrower');
         updateHUD();
       } else if (key === 'escape' || key === 'p') {
         setScreen('paused');

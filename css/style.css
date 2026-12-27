@@ -272,6 +272,19 @@ html, body {
   color: #fff;
 }
 
+.weapon-slot.flame-slot {
+  border-color: #ff7b1c;
+  background: rgba(68, 24, 6, 0.88);
+  color: #ffd99e;
+}
+
+.weapon-slot.flame-slot.active {
+  border-color: #ffd93b;
+  background: rgba(140, 42, 8, 0.94);
+  color: #fff;
+  box-shadow: 0 0 10px rgba(255, 123, 28, 0.55);
+}
+
 .weapon-slot.locked {
   opacity: 0.38;
   border-style: dashed;

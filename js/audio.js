@@ -75,6 +75,9 @@ window.RetroAudio = (function () {
     } else if (weaponId === 'smg') {
       playNoise(0.07, 0.14, 2400);
       playTone(340, 0.06, 'square', 0.11, 110);
+    } else if (weaponId === 'flamethrower') {
+      playNoise(0.11, 0.15, 720);
+      playTone(95 + Math.random() * 35, 0.09, 'sawtooth', 0.06, 65);
     } else {
       playNoise(0.11, 0.2, 1800);
       playTone(260, 0.09, 'square', 0.15, 75);

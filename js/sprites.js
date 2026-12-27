@@ -524,8 +524,8 @@ window.Sprites = (function () {
     const cx = Math.floor(W / 2) + swayX;
     const baseY = H + breatheY + kickY + reloadOffset;
 
-    // Fogonazo de disparo
-    if (muzzleFlash > 0 && reloadProgress === 0) {
+    // Fogonazo de disparo (el lanzallamas ya dibuja su propio chorro de fuego)
+    if (muzzleFlash > 0 && reloadProgress === 0 && weaponId !== 'flamethrower') {
       const fy = weaponId === 'shotgun' ? baseY - 76 : (weaponId === 'smg' ? baseY - 74 : baseY - 70);
       const fw = weaponId === 'shotgun' ? 38 : 26;
       ctx.fillStyle = 'rgba(255, 190, 40, 0.35)';
@@ -583,7 +583,7 @@ window.Sprites = (function () {
       // Mira
       ctx.fillStyle = '#ff5151';
       ctx.fillRect(cx - 1, baseY - 78, 2, 4);
-    } else {
+    } else if (weaponId === 'smg') {
       // Metralleta (SMG) táctica
       ctx.fillStyle = '#1f2636';
       ctx.fillRect(cx - 20, baseY - 28, 40, 32);
@@ -605,6 +605,77 @@ window.Sprites = (function () {
       ctx.fillRect(cx - 7, baseY - 64, 14, 8);
       ctx.fillStyle = '#39ff74';
       ctx.fillRect(cx - 1, baseY - 61, 2, 2);
+    }
+
+    if (weaponId === 'flamethrower') {
+      // Cuerpo industrial del Lanzallamas (naranja/negro con depósito presurizado)
+      ctx.fillStyle = '#1e222e';
+      ctx.fillRect(cx - 24, baseY - 30, 48, 34);
+      // Depósito lateral de combustible naranja
+      ctx.fillStyle = '#d95716';
+      ctx.fillRect(cx - 26, baseY - 56, 14, 34);
+      ctx.fillStyle = '#ff922e';
+      ctx.fillRect(cx - 24, baseY - 54, 5, 28);
+      // Cuerpo principal y boquilla ancha
+      ctx.fillStyle = '#363f52';
+      ctx.fillRect(cx - 12, baseY - 66, 28, 42);
+      ctx.fillStyle = '#5a6680';
+      ctx.fillRect(cx - 10, baseY - 64, 8, 36);
+      // Cañón térmico con ventilación
+      ctx.fillStyle = '#222836';
+      ctx.fillRect(cx - 8, baseY - 82, 18, 20);
+      ctx.fillStyle = '#ff6b1a';
+      ctx.fillRect(cx - 5, baseY - 78, 12, 3);
+      ctx.fillRect(cx - 5, baseY - 72, 12, 3);
+      // Llama piloto azul parpadeante en la punta
+      const pilotFlicker = Math.sin(time * 28) > 0 ? 4 : 6;
+      ctx.fillStyle = '#4ad8ff';
+      ctx.fillRect(cx + 10, baseY - 82 - pilotFlicker, 4, pilotFlicker + 2);
+      ctx.fillStyle = '#e0faff';
+      ctx.fillRect(cx + 11, baseY - 80, 2, 3);
+    }
+  }
+
+  /* ---------- CHORRO Y ÁREA DE FUEGO DEL LANZALLAMAS ---------- */
+  function drawFlameStream(ctx, W, H, aimX, aimY, radius, time) {
+    const swayX = Math.floor(((aimX / W) - 0.5) * 26);
+    const startX = Math.floor(W / 2) + swayX;
+    const startY = H - 78;
+
+    // Halo de fuego en el área de efecto alrededor de la mira
+    const pulse = Math.sin(time * 24) * 4;
+    const rOuter = Math.floor(radius + pulse);
+    const rMid = Math.floor(radius * 0.65 + pulse * 0.6);
+    const rInner = Math.floor(radius * 0.35);
+
+    ctx.fillStyle = 'rgba(255, 70, 15, 0.22)';
+    ctx.beginPath();
+    ctx.arc(aimX, aimY, rOuter, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 155, 30, 0.28)';
+    ctx.beginPath();
+    ctx.arc(aimX, aimY, rMid, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255, 240, 120, 0.30)';
+    ctx.beginPath();
+    ctx.arc(aimX, aimY, rInner, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Bloques pixelados de llamas viajando desde la boquilla hasta el objetivo
+    const colors = ['#fff49c', '#ffb82e', '#ff621a', '#d9261c'];
+    const steps = 14;
+    for (let i = 1; i <= steps; i++) {
+      const t = i / steps;
+      const jitter = (1 - Math.abs(t - 0.6)) * 18;
+      const jx = Math.sin(time * 31 + i * 2.7) * jitter * t;
+      const jy = Math.cos(time * 27 + i * 3.1) * jitter * t;
+      const fx = Math.floor(startX + (aimX - startX) * t + jx);
+      const fy = Math.floor(startY + (aimY - startY) * t + jy);
+      const sz = Math.max(4, Math.floor(6 + t * 24));
+      ctx.fillStyle = colors[Math.min(colors.length - 1, Math.floor(t * colors.length))];
+      ctx.fillRect(fx - Math.floor(sz / 2), fy - Math.floor(sz / 2), sz, sz);
     }
   }
 
@@ -724,6 +795,7 @@ window.Sprites = (function () {
     drawToxicOrb,
     drawMedkit,
     drawFirstPersonWeapon,
+    drawFlameStream,
     drawCrosshair,
     drawMenuLogo
   };
