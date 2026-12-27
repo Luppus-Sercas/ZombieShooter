@@ -33,7 +33,7 @@ window.Cutscenes = (function () {
     sniper_find: [
       { dur: 2.5, scene: 'sniper_run_lab', text: 'Corres a toda velocidad hacia la entrada del laboratorio...' },
       { dur: 2.6, scene: 'sniper_pickup', text: '¡Te encuentras un FRANCOTIRADOR con 25 balas!', sfx: 'medkit' },
-      { dur: 3.0, scene: 'sniper_tower', text: 'Subes a la torre del laboratorio. Clic derecho para la mirilla. ¡Tienes 1 minuto!', sfx: 'reload' }
+      { dur: 3.0, scene: 'sniper_tower', text: 'Subes a la torre del laboratorio y apuntas con la mirilla. ¡Tienes 1 minuto!', sfx: 'reload' }
     ]
   };
 

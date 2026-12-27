@@ -401,7 +401,7 @@
     state.sniper.maxAmmo = 25;
     state.sniper.boltCooldown = 0;
     state.sniper.boltDuration = 2.0;
-    state.sniper.scoped = false;
+    state.sniper.scoped = true;
     state.sniper.recoil = 0;
     state.sniper.muzzleFlash = 0;
 
@@ -425,8 +425,8 @@
     ui.bossPhaseLines.classList.add('hidden');
     window.RetroAudio.setMusic('normal');
     const sub = storyUpgradeNote
-      ? `15 ZOMBIS · 25 BALAS · 1 MIN · CLIC DER. MIRILLA · ${storyUpgradeNote}`
-      : '15 ZOMBIS · 25 BALAS · 1 MIN · CLIC DER. MIRILLA';
+      ? `15 ZOMBIS · 25 BALAS · 1 MIN · ${storyUpgradeNote}`
+      : '15 ZOMBIS · 25 BALAS · 1 MIN';
     showBanner('🎯 OLEADA 9 · FRANCOTIRADOR', sub, 3.4);
     updateHUD();
   }
@@ -1020,7 +1020,7 @@
       const mm = String(Math.floor(secs / 60)).padStart(2, '0');
       const ss = String(secs % 60).padStart(2, '0');
       ui.waveLabel.textContent = `🎯 FRANCOTIRADOR · ⏱ ${mm}:${ss}`;
-      ui.waveSub.textContent = `ZOMBIES: ${state.zombies.length} / 15 · [CLIC DER.] ${state.sniper.scoped ? 'QUITAR MIRILLA' : 'MIRILLA'}`;
+      ui.waveSub.textContent = `ZOMBIES RESTANTES: ${state.zombies.length} / 15`;
 
       ui.weaponNameHud.textContent = '🎯 FRANCOTIRADOR';
       ui.ammoText.textContent = state.sniper.boltCooldown > 0
@@ -1462,13 +1462,10 @@
       state.mouseDown = true;
       tryFire();
     } else if (e.button === 2) {
-      // En la Oleada 9 del Modo Historia, Clic Derecho activa/desactiva la mirilla del francotirador
-      if (state.sniper.active) {
-        state.sniper.scoped = !state.sniper.scoped;
-      } else {
-        // En el resto de oleadas, Clic Derecho = Recarga manual
-        window.WeaponSystem.startReload(state.arsenal);
-      }
+      // En la Oleada 9 del Modo Historia la mirilla siempre está activa
+      if (state.sniper.active) return;
+      // En el resto de oleadas, Clic Derecho = Recarga manual
+      window.WeaponSystem.startReload(state.arsenal);
       updateHUD();
     }
   });
