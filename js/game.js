@@ -171,6 +171,19 @@
       state.headshotBannerTimer = 0;
       ui.headshotBanner.classList.add('hidden');
     }
+    if (name === 'menu') {
+      state.zombies = [];
+      state.boss = null;
+      state.orbs = [];
+      state.medkits = [];
+      state.particles = [];
+      state.floatingTexts = [];
+      state.sniper.active = false;
+      state.sniper.scoped = false;
+      state.brokenLamps = {};
+      state.damageFlash = 0;
+      state.bannerTimer = 0;
+    }
     if (name === 'menu' || name === 'gameover' || name === 'victory' || name === 'cutscene') {
       window.RetroAudio.setMusic('off');
     }
@@ -1406,10 +1419,16 @@
       ctx.translate(-state.mouseX, -state.mouseY);
     }
 
-    if (state.mode === 'story' && state.screen !== 'menu' && state.screen !== 'rules') {
+    if (state.screen === 'menu' || state.screen === 'rules' || state.screen === 'story-select') {
+      window.Sprites.drawNightHighway(ctx, W, H, state.time);
+      ctx.restore();
+      return;
+    }
+
+    if (state.mode === 'story') {
       window.StoryMaps.drawMap(ctx, state.currentMapId, W, H, state.time);
     } else {
-      const lampsState = (state.mode === 'normal' && state.screen !== 'menu' && state.screen !== 'rules') ? state.brokenLamps : null;
+      const lampsState = state.mode === 'normal' ? state.brokenLamps : null;
       window.Sprites.drawNightHighway(ctx, W, H, state.time, lampsState);
     }
 
