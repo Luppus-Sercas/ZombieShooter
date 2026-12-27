@@ -262,85 +262,88 @@ window.Sprites = (function () {
   function drawZombie(ctx, z, time) {
     const tier = getTier(z.level);
     const s = z.scale;
-    const cx = Math.floor(z.x);
-    const footY = Math.floor(z.y);
+    const cx = z.x;
+    const footY = z.y;
     const step = Math.sin(time * (5.5 + z.speed * 10) + z.animSeed);
-    const bob = Math.floor(Math.abs(step) * 3 * s);
-    const sway = Math.floor(step * 2.5 * s);
+    const bob = Math.abs(step) * 3 * s;
+    const sway = step * 2.5 * s;
 
-    // Dimensiones base en píxeles a escala 1.0
-    const u = Math.max(1, Math.round(2.4 * s));
+    // Unidad continua (sin saltos bruscos) que se redondea solo al pintar cada bloque
+    const u = 2.4 * s;
     const hitFlash = z.hitFlashTimer > 0;
+    const rect = (x, y, w, h) => {
+      ctx.fillRect(Math.round(x), Math.round(y), Math.max(1, Math.round(w)), Math.max(1, Math.round(h)));
+    };
 
     // Sombra bajo los pies
     ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-    ctx.fillRect(cx - u * 5, footY - u, u * 10, u * 2);
+    rect(cx - u * 5, footY - u, u * 10, u * 2);
 
     // Piernas (animación de caminar)
     const leftLegOff = step > 0 ? -u : 0;
     const rightLegOff = step <= 0 ? -u : 0;
     ctx.fillStyle = hitFlash ? '#ffffff' : tier.pants;
-    ctx.fillRect(cx - u * 3 + sway, footY - u * 7 + leftLegOff, u * 2, u * 7);
-    ctx.fillRect(cx + u * 1 + sway, footY - u * 7 + rightLegOff, u * 2, u * 7);
+    rect(cx - u * 3 + sway, footY - u * 7 + leftLegOff, u * 2, u * 7);
+    rect(cx + u * 1 + sway, footY - u * 7 + rightLegOff, u * 2, u * 7);
 
     // Torso
-    const torsoX = cx - u * 4 + sway;
-    const torsoY = footY - u * 15 - bob;
     const torsoW = u * 8;
     const torsoH = u * 8;
+    const torsoX = cx - torsoW / 2 + sway;
+    const torsoY = footY - u * 15 - bob;
     ctx.fillStyle = hitFlash ? '#ffffff' : tier.shirt;
-    ctx.fillRect(torsoX, torsoY, torsoW, torsoH);
+    rect(torsoX, torsoY, torsoW, torsoH);
 
     // Detalle de costillas / rasgadura en la camisa
     if (!hitFlash) {
       ctx.fillStyle = tier.skinDark;
-      ctx.fillRect(torsoX + u * 2, torsoY + u * 2, u * 4, u * 2);
+      rect(torsoX + u * 2, torsoY + u * 2, u * 4, u * 2);
       // Si es nivel 4+, hombreras de armadura
       if (z.level >= 4) {
         ctx.fillStyle = '#c2cadb';
-        ctx.fillRect(torsoX - u, torsoY, u * 2, u * 2);
-        ctx.fillRect(torsoX + torsoW - u, torsoY, u * 2, u * 2);
+        rect(torsoX - u, torsoY, u * 2, u * 2);
+        rect(torsoX + torsoW - u, torsoY, u * 2, u * 2);
       }
     }
 
     // Brazos extendidos hacia adelante
-    const armWave = Math.floor(Math.cos(time * 5 + z.animSeed) * u * 0.7);
+    const armWave = Math.cos(time * 5 + z.animSeed) * u * 0.7;
     ctx.fillStyle = hitFlash ? '#ffffff' : tier.skin;
-    ctx.fillRect(torsoX - u * 2, torsoY + u + armWave, u * 2, u * 5);
-    ctx.fillRect(torsoX + torsoW, torsoY + u - armWave, u * 2, u * 5);
+    rect(torsoX - u * 2, torsoY + u + armWave, u * 2, u * 5);
+    rect(torsoX + torsoW, torsoY + u - armWave, u * 2, u * 5);
     // Manos oscuras
     if (!hitFlash) {
       ctx.fillStyle = tier.skinDark;
-      ctx.fillRect(torsoX - u * 2, torsoY + u * 5 + armWave, u * 2, u * 2);
-      ctx.fillRect(torsoX + torsoW, torsoY + u * 5 - armWave, u * 2, u * 2);
+      rect(torsoX - u * 2, torsoY + u * 5 + armWave, u * 2, u * 2);
+      rect(torsoX + torsoW, torsoY + u * 5 - armWave, u * 2, u * 2);
     }
 
     // Cabeza (zona de HEADSHOT bien diferenciada)
     const headW = u * 6;
     const headH = u * 6;
-    const headX = cx - Math.floor(headW / 2) + sway;
-    const headY = torsoY - headH - Math.max(1, Math.floor(u * 0.4));
+    const headX = cx - headW / 2 + sway;
+    const headY = torsoY - headH - u * 0.4;
 
     // Aura sutil para zombies nivel 3+
     if (tier.glow && !hitFlash) {
       ctx.fillStyle = tier.glow + '33';
-      ctx.fillRect(headX - u, headY - u, headW + u * 2, headH + u * 2);
+      rect(headX - u, headY - u, headW + u * 2, headH + u * 2);
     }
 
     ctx.fillStyle = hitFlash ? '#ffffff' : tier.skin;
-    ctx.fillRect(headX, headY, headW, headH);
+    rect(headX, headY, headW, headH);
 
     if (!hitFlash) {
       // Sombra lateral de la cabeza
       ctx.fillStyle = tier.skinDark;
-      ctx.fillRect(headX, headY, u, headH);
+      rect(headX, headY, u, headH);
       // Ojos brillantes
       ctx.fillStyle = tier.eye;
-      ctx.fillRect(headX + u * 1, headY + u * 2, u, u);
-      ctx.fillRect(headX + u * 4, headY + u * 2, u, u);
+      rect(headX + u * 1, headY + u * 2, u, u);
+      rect(headX + u * 4, headY + u * 2, u, u);
       // Boca abierta
       ctx.fillStyle = '#240b10';
-      ctx.fillRect(headX + u * 2, headY + u * 4, u * 2, u);
+      rect(headX + u * 2, headY + u * 4, u * 2, u);
     }
 
     // Guardar hitboxes exactos en coordenadas de canvas (ligeramente generosos para que se sienta genial apuntar)
@@ -360,10 +363,10 @@ window.Sprites = (function () {
 
     // Barra de vida y etiqueta de nivel encima de la cabeza
     if (z.hp < z.maxHp || z.level >= 2) {
-      const barW = Math.max(18, u * 8);
-      const barH = Math.max(3, Math.floor(u * 1.1));
-      const barX = cx - Math.floor(barW / 2) + sway;
-      const barY = headY - barH - 4;
+      const barW = Math.max(18, Math.round(u * 8));
+      const barH = Math.max(3, Math.round(u * 1.1));
+      const barX = Math.round(cx - barW / 2 + sway);
+      const barY = Math.round(headY - barH - 4);
       ctx.fillStyle = '#090d16';
       ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
       const ratio = Math.max(0, z.hp / z.maxHp);
