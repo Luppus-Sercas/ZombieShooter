@@ -40,7 +40,7 @@ window.WeaponSystem = (function () {
     flamethrower: {
       id: 'flamethrower',
       name: '🔥 LANZALLAMAS',
-      damage: 22,
+      damage: 15,
       magSize: 100,
       fireRate: 0.08,
       reloadTime: 0.95,
@@ -48,7 +48,7 @@ window.WeaponSystem = (function () {
       pellets: 1,
       spread: 0,
       isFlamethrower: true,
-      areaRadius: 68
+      areaRadius: 48
     }
   };
 
