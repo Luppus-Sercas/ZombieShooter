@@ -45,6 +45,9 @@
     screenMenu: document.getElementById('screen-menu'),
     screenStorySelect: document.getElementById('screen-story-select'),
     storyLevelsGrid: document.getElementById('story-levels-grid'),
+    screenMapSelect: document.getElementById('screen-map-select'),
+    mapSelectTitle: document.getElementById('map-select-title'),
+    mapSelectGrid: document.getElementById('map-select-grid'),
     screenRules: document.getElementById('screen-rules'),
     screenUpgrade: document.getElementById('screen-upgrade'),
     upgradeTitle: document.getElementById('upgrade-title'),
@@ -62,6 +65,8 @@
     mode: 'normal', // 'normal' | 'infinite' | 'story'
     currentMapId: 'highway',
     currentMapName: '',
+    selectedMapId: 'highway',
+    pendingMode: 'normal',
     brokenLamps: {},
     time: 0,
     hp: 100,
@@ -154,6 +159,7 @@
     state.screen = name;
     ui.screenMenu.classList.toggle('hidden', name !== 'menu');
     ui.screenStorySelect.classList.toggle('hidden', name !== 'story-select');
+    ui.screenMapSelect.classList.toggle('hidden', name !== 'map-select');
     ui.screenRules.classList.toggle('hidden', name !== 'rules');
     ui.screenUpgrade.classList.toggle('hidden', name !== 'upgrade');
     ui.screenPause.classList.toggle('hidden', name !== 'paused');
@@ -212,7 +218,7 @@
     state.bannerTimer = duration || 2.2;
   }
 
-  function startGame(mode) {
+  function startGame(mode, chosenMapId) {
     window.RetroAudio.ensureContext();
     state.mode = mode;
     state.hp = 100;
@@ -229,7 +235,8 @@
     state.particles = [];
     state.floatingTexts = [];
     state.arsenal = window.WeaponSystem.createArsenal();
-    state.currentMapId = 'highway';
+    if (chosenMapId) state.selectedMapId = chosenMapId;
+    state.currentMapId = mode === 'story' ? 'house' : (state.selectedMapId || 'highway');
     state.currentMapName = '';
     state.brokenLamps = {};
     state.sniper.active = false;
@@ -245,6 +252,40 @@
       startWave(1);
       updateHUD();
     }
+  }
+
+  function openMapSelector(mode) {
+    state.pendingMode = mode;
+    ui.mapSelectTitle.textContent = mode === 'infinite'
+      ? '🗺 ELEGIR MAPA — MODO INFINITO'
+      : '🗺 ELEGIR MAPA — MODO NORMAL';
+    setScreen('map-select');
+  }
+
+  function buildMapSelector() {
+    const maps = [
+      { id: 'highway', title: '🛣 CARRETERA NOCTURNA', desc: 'Mapa clásico · ¡Farolas rompibles!', cls: 'sniper-level' },
+      { id: 'house', title: '🏠 TU CASA', desc: 'Salón nocturno con puerta abierta' },
+      { id: 'ruined_street', title: '🧱 CALLE EN RUINAS', desc: 'Edificios destruidos y pared rota' },
+      { id: 'night_park', title: '🌲 PARQUE NOCTURNO', desc: 'Sendero oscuro entre árboles' },
+      { id: 'city_avenue', title: '🏙 AVENIDA DE LA CIUDAD', desc: 'Rascacielos y semáforos' },
+      { id: 'river_bridge', title: '🌉 PUENTE SOBRE EL RÍO', desc: 'Puente metálico bajo la luna' },
+      { id: 'gas_station', title: '🔥 GASOLINERA EN LLAMAS', desc: 'Surtidores y bidones ardiendo' },
+      { id: 'foggy_forest', title: '🌫 BOSQUE CON NIEBLA', desc: 'Pinos altos y niebla espesa' },
+      { id: 'lab_entrance', title: '🚨 ENTRADA DEL LABORATORIO', desc: 'Complejo científico con alarma' },
+      { id: 'laboratory', title: '🧪 LABORATORIO SECRETO', desc: 'Interior del laboratorio', cls: 'boss-level' }
+    ];
+    ui.mapSelectGrid.innerHTML = '';
+    maps.forEach((m) => {
+      const btn = document.createElement('button');
+      btn.className = 'level-btn' + (m.cls ? ' ' + m.cls : '');
+      btn.innerHTML = `
+        <span class="level-num">${m.title}</span>
+        <span class="level-desc">${m.desc}</span>
+      `;
+      btn.addEventListener('click', () => startGame(state.pendingMode, m.id));
+      ui.mapSelectGrid.appendChild(btn);
+    });
   }
 
   // Inicia el Modo Historia directamente desde cualquier oleada (1..10) con sus armas y mejoras acumuladas
@@ -384,7 +425,7 @@
       const subText = storyUpgradeNote ? `📍 ${map.name} · ${storyUpgradeNote}` : `📍 ${map.name}`;
       showBanner(`HISTORIA · OLEADA ${waveNum}/10`, subText, 2.8);
     } else {
-      state.currentMapId = 'highway';
+      state.currentMapId = state.selectedMapId || 'highway';
       state.currentMapName = '';
       state.zombiesToSpawn = 5 + waveNum * 2;
       state.spawnInterval = Math.max(0.55, 1.55 - waveNum * 0.08);
@@ -943,8 +984,8 @@
       }
     }
 
-    // 5. En Modo Normal: disparar a la luz de las farolas para romperlas!
-    if (state.mode === 'normal') {
+    // 5. En Modo Normal e Infinito (en la Carretera Nocturna): disparar a la luz de las farolas para romperlas!
+    if ((state.mode === 'normal' || state.mode === 'infinite') && state.currentMapId === 'highway') {
       const lamps = window.Sprites.getLampHitboxes(W, H);
       for (let i = 0; i < lamps.length; i++) {
         const lamp = lamps[i];
@@ -1419,17 +1460,17 @@
       ctx.translate(-state.mouseX, -state.mouseY);
     }
 
-    if (state.screen === 'menu' || state.screen === 'rules' || state.screen === 'story-select') {
+    if (state.screen === 'menu' || state.screen === 'rules' || state.screen === 'story-select' || state.screen === 'map-select') {
       window.Sprites.drawNightHighway(ctx, W, H, state.time);
       ctx.restore();
       return;
     }
 
-    if (state.mode === 'story') {
-      window.StoryMaps.drawMap(ctx, state.currentMapId, W, H, state.time);
-    } else {
-      const lampsState = state.mode === 'normal' ? state.brokenLamps : null;
+    if (state.currentMapId === 'highway') {
+      const lampsState = (state.mode === 'normal' || state.mode === 'infinite') ? state.brokenLamps : null;
       window.Sprites.drawNightHighway(ctx, W, H, state.time, lampsState);
+    } else {
+      window.StoryMaps.drawMap(ctx, state.currentMapId, W, H, state.time);
     }
 
     // 2. Boss al fondo (si está activo)
@@ -1675,9 +1716,10 @@
   document.getElementById('btn-story').addEventListener('click', () => startGame('story'));
   document.getElementById('btn-story-levels').addEventListener('click', () => setScreen('story-select'));
   document.getElementById('btn-levels-back').addEventListener('click', () => setScreen('menu'));
+  document.getElementById('btn-maps-back').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-skip-cutscene').addEventListener('click', () => window.Cutscenes.skip());
-  document.getElementById('btn-play').addEventListener('click', () => startGame('normal'));
-  document.getElementById('btn-infinite').addEventListener('click', () => startGame('infinite'));
+  document.getElementById('btn-play').addEventListener('click', () => openMapSelector('normal'));
+  document.getElementById('btn-infinite').addEventListener('click', () => openMapSelector('infinite'));
   document.getElementById('btn-rules').addEventListener('click', () => setScreen('rules'));
   document.getElementById('btn-rules-back').addEventListener('click', () => setScreen('menu'));
 
@@ -1693,7 +1735,7 @@
     else startGame(state.mode);
   });
   document.getElementById('btn-gameover-menu').addEventListener('click', () => setScreen('menu'));
-  document.getElementById('btn-victory-infinite').addEventListener('click', () => startGame('infinite'));
+  document.getElementById('btn-victory-infinite').addEventListener('click', () => openMapSelector('infinite'));
   document.getElementById('btn-victory-menu').addEventListener('click', () => setScreen('menu'));
 
   ui.btnMute.addEventListener('click', () => {
@@ -1704,6 +1746,7 @@
   /* ---------- INICIALIZACIÓN Y LOOP ---------- */
   refreshRecordsUI();
   buildStoryLevelSelector();
+  buildMapSelector();
   window.Sprites.drawMenuLogo(logoCanvas);
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => window.Sprites.drawMenuLogo(logoCanvas));
