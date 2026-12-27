@@ -62,6 +62,7 @@
     mode: 'normal', // 'normal' | 'infinite' | 'story'
     currentMapId: 'highway',
     currentMapName: '',
+    brokenLamps: {},
     time: 0,
     hp: 100,
     maxHp: 100,
@@ -217,6 +218,7 @@
     state.arsenal = window.WeaponSystem.createArsenal();
     state.currentMapId = 'highway';
     state.currentMapName = '';
+    state.brokenLamps = {};
     state.sniper.active = false;
     state.sniper.scoped = false;
     state.damageFlash = 0;
@@ -928,6 +930,22 @@
       }
     }
 
+    // 5. En Modo Normal: disparar a la luz de las farolas para romperlas!
+    if (state.mode === 'normal') {
+      const lamps = window.Sprites.getLampHitboxes(W, H);
+      for (let i = 0; i < lamps.length; i++) {
+        const lamp = lamps[i];
+        if (!state.brokenLamps[lamp.id] && window.Entities.pointInRect(px, py, lamp.rect)) {
+          state.brokenLamps[lamp.id] = true;
+          window.RetroAudio.playOrbPop();
+          window.Entities.spawnParticles(state.particles, lamp.x, lamp.y, '#fff59d', 14, 1.15);
+          window.Entities.spawnParticles(state.particles, lamp.x, lamp.y, '#ffffff', 8, 1.0);
+          window.Entities.addFloatingText(state.floatingTexts, lamp.x, lamp.y - 6, '💥 ¡CRACK!', '#ffd93b', 0.95);
+          return { hit: true, headshot: false };
+        }
+      }
+    }
+
     // Chispa en el asfalto si falla el disparo
     window.Entities.spawnParticles(state.particles, px, py, '#b0bed6', 3, 0.5);
     return { hit: false, headshot: false };
@@ -1391,7 +1409,8 @@
     if (state.mode === 'story' && state.screen !== 'menu' && state.screen !== 'rules') {
       window.StoryMaps.drawMap(ctx, state.currentMapId, W, H, state.time);
     } else {
-      window.Sprites.drawNightHighway(ctx, W, H, state.time);
+      const lampsState = (state.mode === 'normal' && state.screen !== 'menu' && state.screen !== 'rules') ? state.brokenLamps : null;
+      window.Sprites.drawNightHighway(ctx, W, H, state.time, lampsState);
     }
 
     // 2. Boss al fondo (si está activo)

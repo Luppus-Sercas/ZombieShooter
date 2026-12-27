@@ -70,7 +70,7 @@ window.Sprites = (function () {
   }
 
   /* ---------- ESCENARIO: CARRETERA NOCTURNA CON FAROLAS ---------- */
-  function drawNightHighway(ctx, W, H, time) {
+  function drawNightHighway(ctx, W, H, time, brokenLamps) {
     // 1. Cielo nocturno en bandas pixel art
     const skyBands = ['#070a17', '#0a1024', '#0e1733', '#141f40', '#1a264a'];
     const bandH = Math.ceil(HORIZON_Y / skyBands.length);
@@ -190,13 +190,39 @@ window.Sprites = (function () {
     for (let i = 0; i < LAMP_DEPTHS.length; i++) {
       const z = LAMP_DEPTHS[i];
       for (const side of [-1, 1]) {
-        const brightness = getLampBrightness(i, side, time);
-        drawStreetLamp(ctx, W, H, z, side, brightness);
+        const lampId = `${i}_${side}`;
+        const isBroken = !!(brokenLamps && brokenLamps[lampId]);
+        const brightness = isBroken ? 0 : getLampBrightness(i, side, time);
+        drawStreetLamp(ctx, W, H, z, side, brightness, isBroken);
       }
     }
   }
 
-  function drawStreetLamp(ctx, W, H, z, side, brightness) {
+  function getLampHitboxes(W, H) {
+    const list = [];
+    for (let i = 0; i < LAMP_DEPTHS.length; i++) {
+      const z = LAMP_DEPTHS[i];
+      for (const side of [-1, 1]) {
+        const base = projectRoad(z, side * 1.14, W, H);
+        const poleH = Math.max(14, Math.floor(94 * base.scale));
+        const armLen = Math.max(6, Math.floor(24 * base.scale));
+        const px = Math.floor(base.x);
+        const py = Math.floor(base.y);
+        const topY = py - poleH;
+        const headX = px - side * armLen;
+        const pad = Math.max(7, Math.floor(11 * base.scale));
+        list.push({
+          id: `${i}_${side}`,
+          x: headX,
+          y: topY + 2,
+          rect: { x: headX - pad, y: topY - pad * 0.6, w: pad * 2, h: pad * 1.6 }
+        });
+      }
+    }
+    return list;
+  }
+
+  function drawStreetLamp(ctx, W, H, z, side, brightness, isBroken) {
     const base = projectRoad(z, side * 1.14, W, H);
     const poleH = Math.max(14, Math.floor(94 * base.scale));
     const poleW = Math.max(2, Math.floor(4 * base.scale));
@@ -244,8 +270,11 @@ window.Sprites = (function () {
     ctx.fillStyle = '#1d2433';
     ctx.fillRect(headX - Math.floor(lampW / 2), topY, lampW, lampH);
 
-    // Bombilla brillante + halo
-    if (brightness > 0.14) {
+    // Bombilla brillante + halo (si está rota, queda apagada y oscura)
+    if (isBroken) {
+      ctx.fillStyle = '#0e1118';
+      ctx.fillRect(headX - Math.floor(lampW * 0.35), topY + lampH - 1, Math.max(2, Math.floor(lampW * 0.7)), Math.max(1, Math.floor(2 * base.scale)));
+    } else if (brightness > 0.14) {
       const halo = Math.max(4, Math.floor(14 * base.scale));
       ctx.fillStyle = `rgba(255, 215, 100, ${(0.28 * brightness).toFixed(3)})`;
       ctx.fillRect(headX - halo, topY - Math.floor(halo * 0.4), halo * 2, Math.floor(halo * 1.4));
@@ -1008,6 +1037,7 @@ window.Sprites = (function () {
     HORIZON_Y,
     projectRoad,
     drawNightHighway,
+    getLampHitboxes,
     drawZombie,
     drawBoss,
     drawToxicOrb,
