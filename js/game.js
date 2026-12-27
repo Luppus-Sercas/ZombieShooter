@@ -43,6 +43,8 @@
     recScore: document.getElementById('rec-score'),
     recWave: document.getElementById('rec-wave'),
     screenMenu: document.getElementById('screen-menu'),
+    screenStorySelect: document.getElementById('screen-story-select'),
+    storyLevelsGrid: document.getElementById('story-levels-grid'),
     screenRules: document.getElementById('screen-rules'),
     screenUpgrade: document.getElementById('screen-upgrade'),
     upgradeTitle: document.getElementById('upgrade-title'),
@@ -150,6 +152,7 @@
   function setScreen(name) {
     state.screen = name;
     ui.screenMenu.classList.toggle('hidden', name !== 'menu');
+    ui.screenStorySelect.classList.toggle('hidden', name !== 'story-select');
     ui.screenRules.classList.toggle('hidden', name !== 'rules');
     ui.screenUpgrade.classList.toggle('hidden', name !== 'upgrade');
     ui.screenPause.classList.toggle('hidden', name !== 'paused');
@@ -221,15 +224,109 @@
     state.hitMarkerTimer = 0;
 
     if (mode === 'story') {
-      playCutscene('intro', () => {
-        setScreen('playing');
-        startWave(1);
-      });
+      startStoryFromWave(1);
     } else {
       setScreen('playing');
       startWave(1);
       updateHUD();
     }
+  }
+
+  // Inicia el Modo Historia directamente desde cualquier oleada (1..10) con sus armas y mejoras acumuladas
+  function startStoryFromWave(targetWave) {
+    window.RetroAudio.ensureContext();
+    state.mode = 'story';
+    state.hp = 100;
+    state.maxHp = 100;
+    state.score = 0;
+    state.kills = 0;
+    state.headshots = 0;
+    state.wave = targetWave;
+    state.isBossWave = false;
+    state.zombies = [];
+    state.boss = null;
+    state.orbs = [];
+    state.medkits = [];
+    state.particles = [];
+    state.floatingTexts = [];
+    state.arsenal = window.WeaponSystem.createArsenal();
+    state.sniper.active = false;
+    state.sniper.scoped = false;
+    state.damageFlash = 0;
+    state.screenShake = 0;
+    state.hitMarkerTimer = 0;
+
+    // Aplicar mejoras acumuladas de oleadas anteriores
+    for (let w = 1; w < targetWave; w++) {
+      applyStoryWaveUpgrade(w);
+    }
+    // Desbloquear armas que ya tendrías en esa oleada
+    if (targetWave >= 3) window.WeaponSystem.unlockStoryWeapon(state.arsenal, 'shotgun');
+    if (targetWave >= 5) window.WeaponSystem.unlockStoryWeapon(state.arsenal, 'smg');
+    if (targetWave >= 7) window.WeaponSystem.unlockStoryWeapon(state.arsenal, 'flamethrower');
+
+    for (const w of Object.values(state.arsenal.weapons)) {
+      if (w.unlocked) w.ammo = window.WeaponSystem.getEffectiveMag(state.arsenal, w);
+    }
+
+    if (targetWave === 1) {
+      playCutscene('intro', () => {
+        setScreen('playing');
+        startWave(1);
+      });
+    } else if (targetWave === 3) {
+      playCutscene('shotgun_find', () => {
+        setScreen('playing');
+        startWave(3);
+      });
+    } else if (targetWave === 5) {
+      playCutscene('smg_find', () => {
+        setScreen('playing');
+        startWave(5);
+      });
+    } else if (targetWave === 7) {
+      playCutscene('flamethrower_find', () => {
+        setScreen('playing');
+        startWave(7);
+      });
+    } else if (targetWave === 9) {
+      playCutscene('sniper_find', () => {
+        setScreen('playing');
+        startSniperWave9();
+      });
+    } else if (targetWave === 10) {
+      setScreen('playing');
+      startBossWave();
+    } else {
+      setScreen('playing');
+      startWave(targetWave);
+    }
+  }
+
+  function buildStoryLevelSelector() {
+    const levels = [
+      { wave: 1, title: 'OLEADA 1 · TU CASA', desc: 'Cinemática inicial · Pistola' },
+      { wave: 2, title: 'OLEADA 2 · TU CASA', desc: 'Zombis Nv.1-2 · +25% Daño' },
+      { wave: 3, title: 'OLEADA 3 · CALLE EN RUINAS', desc: 'Cinemática Escopeta · +Escopeta' },
+      { wave: 4, title: 'OLEADA 4 · PARQUE NOCTURNO', desc: 'Pistola + Escopeta' },
+      { wave: 5, title: 'OLEADA 5 · AVENIDA CIUDAD', desc: 'Cinemática Metralleta · +Metralleta' },
+      { wave: 6, title: 'OLEADA 6 · PUENTE DEL RÍO', desc: 'Pistola + Escopeta + Metralleta' },
+      { wave: 7, title: 'OLEADA 7 · GASOLINERA', desc: 'Cinemática Lanzallamas · +Lanzallamas' },
+      { wave: 8, title: 'OLEADA 8 · BOSQUE NIEBLA', desc: 'Todas las armas · +Daño' },
+      { wave: 9, title: 'OLEADA 9 · 🎯 FRANCOTIRADOR', desc: 'Torre Lab · 15 zombis · 25 balas · 1 min', cls: 'sniper-level' },
+      { wave: 10, title: 'OLEADA 10 · 🧪 BOSS FINAL', desc: 'Laboratorio · 3 Fases · Roca y Cuerda', cls: 'boss-level' }
+    ];
+    ui.storyLevelsGrid.innerHTML = '';
+    levels.forEach((lvl) => {
+      const btn = document.createElement('button');
+      btn.className = 'level-btn' + (lvl.cls ? ' ' + lvl.cls : '');
+      btn.innerHTML = `
+        <span class="level-num">${lvl.title}</span>
+        <span class="level-desc">${lvl.desc}</span>
+      `;
+      btn.addEventListener('click', () => startStoryFromWave(lvl.wave));
+      ui.storyLevelsGrid.appendChild(btn);
+    });
   }
 
   function applyStoryWaveUpgrade(completedWave) {
@@ -1422,6 +1519,8 @@
 
   /* ---------- BOTONES DE MENÚS ---------- */
   document.getElementById('btn-story').addEventListener('click', () => startGame('story'));
+  document.getElementById('btn-story-levels').addEventListener('click', () => setScreen('story-select'));
+  document.getElementById('btn-levels-back').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-skip-cutscene').addEventListener('click', () => window.Cutscenes.skip());
   document.getElementById('btn-play').addEventListener('click', () => startGame('normal'));
   document.getElementById('btn-infinite').addEventListener('click', () => startGame('infinite'));
@@ -1435,7 +1534,10 @@
 
   document.getElementById('btn-resume').addEventListener('click', () => setScreen('playing'));
   document.getElementById('btn-pause-menu').addEventListener('click', () => setScreen('menu'));
-  document.getElementById('btn-retry').addEventListener('click', () => startGame(state.mode));
+  document.getElementById('btn-retry').addEventListener('click', () => {
+    if (state.mode === 'story') startStoryFromWave(state.wave);
+    else startGame(state.mode);
+  });
   document.getElementById('btn-gameover-menu').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-victory-infinite').addEventListener('click', () => startGame('infinite'));
   document.getElementById('btn-victory-menu').addEventListener('click', () => setScreen('menu'));
@@ -1447,6 +1549,7 @@
 
   /* ---------- INICIALIZACIÓN Y LOOP ---------- */
   refreshRecordsUI();
+  buildStoryLevelSelector();
   window.Sprites.drawMenuLogo(logoCanvas);
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => window.Sprites.drawMenuLogo(logoCanvas));

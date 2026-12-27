@@ -454,6 +454,7 @@ html, body {
 }
 
 .pixel-btn.story { background: #6b249e; border-color: #c966ff; }
+.pixel-btn.story-alt { background: #3f2878; border-color: #9e78ff; }
 .pixel-btn.primary { background: var(--accent-dark); border-color: var(--accent); }
 .pixel-btn.warning { background: var(--warn-dark); border-color: var(--warn); }
 .pixel-btn.secondary { background: var(--secondary-dark); border-color: var(--secondary); }
@@ -478,6 +479,56 @@ html, body {
 /* Reglas */
 .rules-card {
   width: min(760px, 94%);
+}
+
+.levels-card {
+  width: min(780px, 94%);
+}
+
+.levels-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+
+.level-btn {
+  font-family: var(--font);
+  background: #141c2e;
+  border: 2px solid #4c628f;
+  color: var(--text);
+  padding: 9px 10px;
+  cursor: pointer;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: transform 0.06s, border-color 0.12s, background 0.12s;
+}
+
+.level-btn:hover {
+  transform: translateY(-2px);
+  border-color: #c966ff;
+  background: #1f2842;
+}
+
+.level-btn.boss-level {
+  border-color: #d05cff;
+  background: #241333;
+}
+
+.level-btn.sniper-level {
+  border-color: #4ad8ff;
+  background: #112433;
+}
+
+.level-num {
+  font-size: clamp(8px, 0.85vw, 10.5px);
+  color: var(--warn);
+}
+
+.level-desc {
+  font-size: clamp(6.5px, 0.7vw, 8.5px);
+  color: #cfe0ff;
 }
 
 .modal-title {

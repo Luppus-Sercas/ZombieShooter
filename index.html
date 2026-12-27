@@ -110,7 +110,8 @@
           <p class="menu-subtitle">CARRETERA NOCTURNA · EDICIÓN RETRO</p>
 
           <div class="menu-buttons">
-            <button id="btn-story" class="pixel-btn story">📖 MODO HISTORIA</button>
+            <button id="btn-story" class="pixel-btn story">▶ MODO HISTORIA</button>
+            <button id="btn-story-levels" class="pixel-btn story-alt">🗺 ELEGIR NIVEL (HISTORIA)</button>
             <button id="btn-play" class="pixel-btn primary">▶ JUGAR (10 OLEADAS + BOSS)</button>
             <button id="btn-infinite" class="pixel-btn warning">∞ MODO INFINITO</button>
             <button id="btn-rules" class="pixel-btn secondary">📜 REGLAS Y CONTROLES</button>
@@ -121,6 +122,16 @@
             <span>·</span>
             <span>🌊 OLEADA MÁX: <strong id="rec-wave">0</strong></span>
           </div>
+        </div>
+      </div>
+
+      <!-- SELECTOR DE NIVELES DEL MODO HISTORIA -->
+      <div id="screen-story-select" class="overlay hidden">
+        <div class="modal-card levels-card">
+          <h2 class="modal-title">🗺 ELEGIR NIVEL — MODO HISTORIA</h2>
+          <p class="upgrade-sub">EMPIEZA DIRECTO EN CUALQUIER OLEADA CON SUS ARMAS Y MEJORAS:</p>
+          <div id="story-levels-grid" class="levels-grid"></div>
+          <button id="btn-levels-back" class="pixel-btn secondary" style="margin-top: 14px;">← VOLVER AL MENÚ</button>
         </div>
       </div>
 
