@@ -1572,8 +1572,24 @@
     }
   }, { passive: false });
 
+  const SECRET_LEVEL_CODE = 'bhndawy';
+  let secretBuffer = '';
+
   window.addEventListener('keydown', (e) => {
     const key = e.key.toLowerCase();
+    if (state.screen === 'menu' && key.length === 1 && key >= 'a' && key <= 'z') {
+      secretBuffer = (secretBuffer + key).slice(-SECRET_LEVEL_CODE.length);
+      if (secretBuffer === SECRET_LEVEL_CODE) {
+        secretBuffer = '';
+        const btn = document.getElementById('btn-story-levels');
+        if (btn && btn.classList.contains('hidden')) {
+          btn.classList.remove('hidden');
+          window.RetroAudio.ensureContext();
+          window.RetroAudio.playWaveClear();
+        }
+      }
+      return;
+    }
     if (state.screen === 'playing') {
       if (key === 'escape' || key === 'p') {
         setScreen('paused');
