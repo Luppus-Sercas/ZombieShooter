@@ -34,6 +34,12 @@ window.Cutscenes = (function () {
       { dur: 2.5, scene: 'sniper_run_lab', text: 'Corres a toda velocidad hacia la entrada del laboratorio...' },
       { dur: 2.6, scene: 'sniper_pickup', text: '¡Te encuentras un FRANCOTIRADOR con 25 balas!', sfx: 'medkit' },
       { dur: 3.0, scene: 'sniper_tower', text: 'Subes a la torre del laboratorio y apuntas con la mirilla. ¡Tienes 1 minuto!', sfx: 'reload' }
+    ],
+    boss_intro: [
+      { dur: 3.2, scene: 'lab_aftermath_walk', text: 'Tú: Ha llegado la hora...' },
+      { dur: 3.1, scene: 'lab_boss_reveal', text: 'Jefe zombi: ¡Jajajaja! Me sorprende que hayas llegado hasta aquí.', sfx: 'boss' },
+      { dur: 3.1, scene: 'lab_boss_reveal', text: 'Jefe zombi: Pero tus días de cazazombi han llegado a su fin chaval.' },
+      { dur: 3.2, scene: 'lab_boss_rage', text: 'Jefe zombi: ¡Prepárate para sufrir la gran ira del jefe zombi!', sfx: 'boss' }
     ]
   };
 
@@ -433,6 +439,51 @@ window.Cutscenes = (function () {
           const zy = 165 + (i % 3) * 20;
           drawMiniZombie(ctx, zx, zy, time, i * 1.7, false);
         }
+        break;
+      }
+
+      /* ===== CINEMÁTICA 6: ENTRADA AL LABORATORIO Y JEFE ZOMBI (OLEADA 10) ===== */
+      case 'lab_aftermath_walk': {
+        window.StoryMaps.drawMap(ctx, 'lab_entrance', W, H, time);
+        // Los 15 zombies que mataste en la oleada 9 tirados en el suelo
+        const fallen = [
+          [74, 152], [116, 178], [148, 146], [178, 198], [210, 162],
+          [242, 186], [276, 150], [308, 194], [340, 166], [374, 182],
+          [408, 154], [102, 212], [194, 216], [292, 214], [388, 210]
+        ];
+        for (let i = 0; i < fallen.length; i++) {
+          drawMiniZombie(ctx, fallen[i][0], fallen[i][1], time, i, true);
+        }
+        // Protagonista caminando decidido hacia la puerta del laboratorio
+        const walkY = 224 - p * 82;
+        drawHero(ctx, W / 2, walkY, 1, true, time);
+        break;
+      }
+
+      case 'lab_boss_reveal':
+      case 'lab_boss_rage': {
+        window.StoryMaps.drawMap(ctx, 'laboratory', W, H, time);
+        const rage = step.scene === 'lab_boss_rage';
+        const previewBoss = {
+          x: W / 2 + 52,
+          y: 176,
+          hitFlashTimer: 0,
+          castAnimTimer: rage ? 1 : 0,
+          isStoryBoss: true,
+          protectedPhase1: true,
+          stunned: false,
+          steelPhase: false,
+          rockState: 'hanging',
+          ropeHp: 10,
+          ropeMaxHp: 10,
+          ropeHitFlash: 0,
+          rockY: 36,
+          headRect: { x: 0, y: 0, w: 0, h: 0 },
+          bodyRect: { x: 0, y: 0, w: 0, h: 0 }
+        };
+        window.Sprites.drawBoss(ctx, previewBoss, time);
+        // Protagonista entrando por la izquierda mirando al Boss
+        drawHero(ctx, 118, 206, 1, false, time);
         break;
       }
     }

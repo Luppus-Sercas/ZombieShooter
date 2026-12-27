@@ -295,8 +295,10 @@
         startSniperWave9();
       });
     } else if (targetWave === 10) {
-      setScreen('playing');
-      startBossWave();
+      playCutscene('boss_intro', () => {
+        setScreen('playing');
+        startBossWave();
+      });
     } else {
       setScreen('playing');
       startWave(targetWave);
@@ -499,7 +501,10 @@
       } else if (state.wave === 9) {
         state.sniper.active = false;
         state.sniper.scoped = false;
-        startBossWave();
+        playCutscene('boss_intro', () => {
+          setScreen('playing');
+          startBossWave();
+        });
       } else {
         startWave(nextWave, upgradeNote);
       }
