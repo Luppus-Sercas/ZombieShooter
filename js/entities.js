@@ -56,8 +56,8 @@ window.Entities = (function () {
   function createBoss(W, H) {
     const proj = window.Sprites.projectRoad(0.28, 0, W, H);
     return {
-      hp: 1800,
-      maxHp: 1800,
+      hp: 6500,
+      maxHp: 6500,
       x: W / 2,
       y: proj.y + 38,
       hitFlashTimer: 0,
