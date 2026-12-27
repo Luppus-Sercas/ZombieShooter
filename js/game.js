@@ -219,7 +219,23 @@
     }
   }
 
-  function startWave(waveNum) {
+  function applyStoryWaveUpgrade(completedWave) {
+    if (completedWave === 1 || completedWave === 2 || completedWave === 7 || completedWave === 8) {
+      state.arsenal.damageMult = +(state.arsenal.damageMult + 0.25).toFixed(2);
+      return '⭐ +25% DAÑO';
+    }
+    if (completedWave === 3 || completedWave === 4 || completedWave === 9) {
+      state.arsenal.magMult = +(state.arsenal.magMult + 0.30).toFixed(2);
+      return '🔋 +30% BALAS';
+    }
+    if (completedWave === 5 || completedWave === 6) {
+      state.arsenal.reloadMult = +(state.arsenal.reloadMult * 0.78).toFixed(2);
+      return '⚡ RECARGA RÁPIDA';
+    }
+    return '';
+  }
+
+  function startWave(waveNum, storyUpgradeNote) {
     state.wave = waveNum;
     state.isBossWave = false;
     state.boss = null;
@@ -238,7 +254,8 @@
       state.zombiesToSpawn = 9 + waveNum * 3;
       state.spawnInterval = Math.max(0.48, 1.32 - waveNum * 0.07);
       state.spawnTimer = 0.6;
-      showBanner(`HISTORIA · OLEADA ${waveNum}/10`, `📍 ${map.name}`, 2.5);
+      const subText = storyUpgradeNote ? `📍 ${map.name} · ${storyUpgradeNote}` : `📍 ${map.name}`;
+      showBanner(`HISTORIA · OLEADA ${waveNum}/10`, subText, 2.8);
     } else {
       state.currentMapId = 'highway';
       state.currentMapName = '';
@@ -290,8 +307,9 @@
   function onWaveCleared() {
     window.RetroAudio.playWaveClear();
 
-    // Modo Historia: sin pantalla de mejoras, curación automática y cinemáticas entre tramos
+    // Modo Historia: mejora automática fija por oleada (sin elegir), curación y cinemáticas
     if (state.mode === 'story') {
+      const upgradeNote = applyStoryWaveUpgrade(state.wave);
       state.hp = Math.min(state.maxHp, state.hp + 35);
       for (const w of Object.values(state.arsenal.weapons)) {
         if (w.unlocked) w.ammo = window.WeaponSystem.getEffectiveMag(state.arsenal, w);
@@ -301,24 +319,24 @@
         playCutscene('shotgun_find', () => {
           window.WeaponSystem.unlockStoryWeapon(state.arsenal, 'shotgun');
           setScreen('playing');
-          startWave(3);
+          startWave(3, upgradeNote);
         });
       } else if (state.wave === 4) {
         playCutscene('smg_find', () => {
           window.WeaponSystem.unlockStoryWeapon(state.arsenal, 'smg');
           setScreen('playing');
-          startWave(5);
+          startWave(5, upgradeNote);
         });
       } else if (state.wave === 6) {
         playCutscene('flamethrower_find', () => {
           window.WeaponSystem.unlockStoryWeapon(state.arsenal, 'flamethrower');
           setScreen('playing');
-          startWave(7);
+          startWave(7, upgradeNote);
         });
       } else if (state.wave === 9) {
         startBossWave();
       } else {
-        startWave(nextWave);
+        startWave(nextWave, upgradeNote);
       }
       return;
     }
