@@ -1042,7 +1042,7 @@
     if (state.isBossWave && state.boss) {
       ui.waveLabel.textContent = state.mode === 'story' ? 'HISTORIA · OLEADA 10/10' : 'BATALLA FINAL';
       ui.waveSub.textContent = state.mode === 'story'
-        ? `📍 LABORATORIO · ${state.boss.stunned ? '¡BOSS MAREADO! ¡DISPARA!' : `CUERDA: ${state.boss.ropeHp}/${state.boss.ropeMaxHp}`}`
+        ? `📍 LABORATORIO · ${state.boss.stunned ? `💫 MAREADO ${state.boss.stunTimer.toFixed(1)}s` : `CUERDA: ${state.boss.ropeHp}/${state.boss.ropeMaxHp}`}`
         : `ZOMBIES NIVEL 5 ACTIVOS: ${state.zombies.length}`;
       const bossPct = Math.max(0, (state.boss.hp / state.boss.maxHp) * 100);
       ui.bossHpFill.style.width = `${bossPct}%`;
@@ -1222,8 +1222,22 @@
           window.Entities.spawnParticles(state.particles, state.boss.x, state.boss.y - 80, '#8d96ad', 28, 1.5);
           window.Entities.spawnParticles(state.particles, state.boss.x, state.boss.y - 80, '#ffd93b', 18, 1.4);
           window.Entities.addFloatingText(state.floatingTexts, state.boss.x, state.boss.y - 105, `¡ROCA! -${phaseDmg}`, '#ffd93b', 1.3);
-          ui.bossTitle.textContent = '💫 ¡EL BOSS ESTÁ MAREADO! ¡ACABA CON ÉL! 💫';
-          showBanner('¡BOSS MAREADO!', '¡AHORA TUS ARMAS LE HACEN DAÑO!', 2.6);
+          if (state.boss.hp <= 0) {
+            state.boss.dead = true;
+            state.score += 2500;
+            state.zombies = [];
+            state.orbs = [];
+            triggerVictory();
+            return;
+          }
+          ui.bossTitle.textContent = '💫 ¡MAREADO 5s! ¡DISPARA CON TODO! 💫';
+          showBanner('¡BOSS MAREADO 5s!', '¡APROVECHA AHORA PARA HACERLE DAÑO!', 2.2);
+        },
+        () => {
+          // El Boss se recupera tras 5 segundos: vuelve a colgar otra roca
+          window.RetroAudio.playBossRoar();
+          ui.bossTitle.textContent = '🧪 JEFE DEL LABORATORIO · ¡DISPARA A LA CUERDA! 🧪';
+          showBanner('¡SE HA RECUPERADO!', '¡DISPARA 10 VECES A LA NUEVA CUERDA!', 2.2);
         }
       );
     }

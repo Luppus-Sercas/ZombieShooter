@@ -61,6 +61,8 @@ window.Entities = (function () {
       maxHp,
       isStoryBoss: !!isStoryBoss,
       stunned: false,
+      stunTimer: 0,
+      rockHits: 0,
       rockState: isStoryBoss ? 'hanging' : 'fallen', // 'hanging' | 'falling' | 'fallen'
       ropeHp: 10,
       ropeMaxHp: 10,
@@ -71,7 +73,7 @@ window.Entities = (function () {
       y: proj.y + 38,
       hitFlashTimer: 0,
       castAnimTimer: 0,
-      summonTimer: 2.2,
+      summonTimer: 1.6,
       orbTimer: 3.1,
       headRect: { x: 0, y: 0, w: 0, h: 0 },
       bodyRect: { x: 0, y: 0, w: 0, h: 0 },
@@ -79,7 +81,7 @@ window.Entities = (function () {
     };
   }
 
-  function updateBoss(boss, dt, activeZombiesCount, onSummonZombie, onLaunchOrb, onRockImpact) {
+  function updateBoss(boss, dt, activeZombiesCount, onSummonZombie, onLaunchOrb, onRockImpact, onRecover) {
     if (boss.hitFlashTimer > 0) boss.hitFlashTimer = Math.max(0, boss.hitFlashTimer - dt);
     if (boss.castAnimTimer > 0) boss.castAnimTimer = Math.max(0, boss.castAnimTimer - dt);
     if (boss.ropeHitFlash > 0) boss.ropeHitFlash = Math.max(0, boss.ropeHitFlash - dt);
@@ -90,19 +92,34 @@ window.Entities = (function () {
       if (boss.rockY >= boss.y - 94) {
         boss.rockState = 'fallen';
         boss.stunned = true;
+        boss.stunTimer = 5.0; // Solo se marea 5 segundos
+        boss.rockHits++;
         boss.hitFlashTimer = 0.25;
-        // Quita 1 fase entera (1/3 de la barra) al impactar
-        const phaseDmg = Math.round(boss.maxHp / 3);
-        boss.hp = Math.max(0, boss.hp - phaseDmg);
-        if (onRockImpact) onRockImpact(phaseDmg);
+        // La 1ª roca quita 1 fase entera (1/3); las siguientes hacen gran impacto
+        const impactDmg = boss.rockHits === 1 ? Math.round(boss.maxHp / 3) : 500;
+        boss.hp = Math.max(0, boss.hp - impactDmg);
+        if (onRockImpact) onRockImpact(impactDmg);
       }
     }
 
-    // Invocar zombies (en historia sigue invocando incluso mareado, nivel máx 5)
+    // Temporizador de 5 segundos de mareo del Boss del Modo Historia
+    if (boss.isStoryBoss && boss.stunned && !boss.dead) {
+      boss.stunTimer -= dt;
+      if (boss.stunTimer <= 0) {
+        boss.stunned = false;
+        boss.stunTimer = 0;
+        boss.rockState = 'hanging';
+        boss.ropeHp = boss.ropeMaxHp;
+        boss.rockY = 36;
+        if (onRecover) onRecover();
+      }
+    }
+
+    // Invocar más zombies (más rápido y hasta 8 activos a la vez)
     boss.summonTimer -= dt;
     if (boss.summonTimer <= 0) {
-      boss.summonTimer = 4.2;
-      if (activeZombiesCount < 5) {
+      boss.summonTimer = 2.6;
+      if (activeZombiesCount < 8) {
         boss.castAnimTimer = 0.65;
         onSummonZombie();
       }
