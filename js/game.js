@@ -97,7 +97,7 @@
       ammo: 25,
       maxAmmo: 25,
       boltCooldown: 0,
-      boltDuration: 3.0,
+      boltDuration: 2.0,
       scoped: false,
       recoil: 0,
       muzzleFlash: 0
@@ -400,7 +400,7 @@
     state.sniper.ammo = 25;
     state.sniper.maxAmmo = 25;
     state.sniper.boltCooldown = 0;
-    state.sniper.boltDuration = 3.0;
+    state.sniper.boltDuration = 2.0;
     state.sniper.scoped = false;
     state.sniper.recoil = 0;
     state.sniper.muzzleFlash = 0;
