@@ -206,10 +206,13 @@
     state.spawnTimer = 0.6;
 
     ui.bossHud.classList.add('hidden');
-    window.WeaponSystem.setWave9Flamethrower(state.arsenal, waveNum === 9);
+    const hasFlame = waveNum === 9 || waveNum === 10;
+    window.WeaponSystem.setWave9Flamethrower(state.arsenal, hasFlame);
     window.RetroAudio.setMusic('normal');
     if (waveNum === 9) {
-      showBanner('OLEADA 9 · 🔥 LANZALLAMAS', 'EXCLUSIVO OLEADA 9 · ¡DAÑO EN ÁREA CONTINUO!', 2.9);
+      showBanner('OLEADA 9 · 🔥 LANZALLAMAS', 'DISPONIBLE EN OLEADA 9, 10 Y BOSS · ¡DAÑO EN ÁREA!', 2.9);
+    } else if (waveNum === 10) {
+      showBanner('OLEADA 10 · 🔥 LANZALLAMAS', `ZOMBIES NIVEL ${level} · ¡ÚLTIMA OLEADA ANTES DEL BOSS!`, 2.6);
     } else {
       showBanner(`OLEADA ${waveNum}`, `ZOMBIES NIVEL ${level}`, 2.1);
     }
@@ -221,7 +224,7 @@
     state.zombiesToSpawn = 0;
     state.zombies = [];
     state.orbs = [];
-    window.WeaponSystem.setWave9Flamethrower(state.arsenal, false);
+    window.WeaponSystem.setWave9Flamethrower(state.arsenal, true);
     state.boss = window.Entities.createBoss(W, H);
 
     ui.bossHud.classList.remove('hidden');
@@ -233,7 +236,10 @@
 
   function onWaveCleared() {
     window.RetroAudio.playWaveClear();
-    window.WeaponSystem.setWave9Flamethrower(state.arsenal, false);
+    const keepFlameNext = state.wave === 9 || (state.mode === 'normal' && state.wave === NORMAL_MAX_WAVES);
+    if (!keepFlameNext) {
+      window.WeaponSystem.setWave9Flamethrower(state.arsenal, false);
+    }
 
     if (state.mode === 'infinite') {
       saveRecords(state.score, state.wave);
@@ -537,6 +543,23 @@
       }
     }
 
+    // Destruir bolas tóxicas del Boss dentro del área de fuego
+    for (let i = 0; i < state.orbs.length; i++) {
+      const orb = state.orbs[i];
+      if (orb.dead) continue;
+      const dx = cx - orb.x;
+      const dy = cy - orb.y;
+      const hitR = radius + orb.radius;
+      if (dx * dx + dy * dy <= hitR * hitR) {
+        orb.dead = true;
+        anyHit = true;
+        state.score += 50;
+        window.RetroAudio.playOrbPop();
+        window.Entities.spawnParticles(state.particles, orb.x, orb.y, '#ff9d1c', 12, 1.1);
+        window.Entities.addFloatingText(state.floatingTexts, orb.x, orb.y - 8, '+50', '#a8ff61', 1);
+      }
+    }
+
     // Dañar a TODOS los zombies dentro del área del lanzallamas
     for (let i = 0; i < state.zombies.length; i++) {
       const z = state.zombies[i];
@@ -566,6 +589,33 @@
           if (Math.random() < dropChance && state.medkits.length < 2) {
             state.medkits.push(window.Entities.createMedkit(z.z, z.laneX, W, H));
           }
+        }
+      }
+    }
+
+    // Dañar al Boss final si está dentro del área de llamas
+    if (state.boss && !state.boss.dead) {
+      const boss = state.boss;
+      if (circleIntersectsRect(cx, cy, radius, boss.bodyRect) || circleIntersectsRect(cx, cy, radius, boss.headRect)) {
+        anyHit = true;
+        boss.hp = Math.max(0, boss.hp - dmg);
+        boss.hitFlashTimer = 0.06;
+
+        if (Math.random() < 0.5) {
+          window.Entities.spawnParticles(state.particles, boss.x + (Math.random() - 0.5) * 40, boss.y - 45, '#ff7b1c', 4, 0.9);
+        }
+        if (Math.random() < 0.35) {
+          window.Entities.addFloatingText(state.floatingTexts, boss.x + (Math.random() - 0.5) * 26, boss.y - 75, `-${dmg}`, '#ffb82e', 0.9);
+        }
+
+        if (boss.hp <= 0) {
+          boss.dead = true;
+          state.score += 2500;
+          state.zombies = [];
+          state.orbs = [];
+          window.Entities.spawnParticles(state.particles, boss.x, boss.y - 50, '#d05cff', 36, 1.8);
+          window.Entities.spawnParticles(state.particles, boss.x, boss.y - 50, '#ff7b1c', 32, 1.7);
+          triggerVictory();
         }
       }
     }
