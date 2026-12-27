@@ -703,6 +703,89 @@ window.Sprites = (function () {
       ctx.fillStyle = '#e0faff';
       ctx.fillRect(cx + 11, baseY - 80, 2, 3);
     }
+
+    if (weaponId === 'sniper') {
+      // Francotirador táctico con mirilla telescópica
+      ctx.fillStyle = '#243026';
+      ctx.fillRect(cx - 18, baseY - 28, 36, 32);
+      // Cuerpo del rifle
+      ctx.fillStyle = '#252d3b';
+      ctx.fillRect(cx - 10, baseY - 64, 20, 40);
+      ctx.fillStyle = '#4c5970';
+      ctx.fillRect(cx - 8, baseY - 62, 6, 34);
+      // Cañón largo y fino
+      ctx.fillStyle = '#364154';
+      ctx.fillRect(cx - 4, baseY - 92, 8, 32);
+      ctx.fillStyle = '#121620';
+      ctx.fillRect(cx - 2, baseY - 94, 4, 4);
+      // Mira telescópica encima
+      ctx.fillStyle = '#141924';
+      ctx.fillRect(cx - 7, baseY - 76, 14, 24);
+      ctx.fillStyle = '#4ad8ff';
+      ctx.fillRect(cx - 5, baseY - 74, 10, 4);
+      // Cerrojo lateral
+      ctx.fillStyle = '#aeb9cf';
+      ctx.fillRect(cx + 10, baseY - 46, 10, 4);
+    }
+  }
+
+  /* ---------- MIRILLA TELESCÓPICA DEL FRANCOTIRADOR ---------- */
+  function drawSniperScope(ctx, W, H, boltCooldown, boltDuration) {
+    const cx = W / 2;
+    const cy = H / 2;
+    const r = 104;
+
+    // Oscurecer todo lo que queda fuera de la lente circular
+    ctx.save();
+    ctx.fillStyle = 'rgba(3, 6, 12, 0.94)';
+    ctx.beginPath();
+    ctx.rect(0, 0, W, H);
+    ctx.arc(cx, cy, r, 0, Math.PI * 2, true);
+    ctx.fill('evenodd');
+
+    // Tinte verdoso/azulado sutil de lente óptica
+    ctx.fillStyle = 'rgba(40, 120, 90, 0.08)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Borde metálico de la mirilla
+    ctx.strokeStyle = '#1e2838';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.stroke();
+
+    // Retícula fina de francotirador (mil-dot)
+    ctx.fillStyle = 'rgba(20, 20, 20, 0.85)';
+    ctx.fillRect(cx - r, cy, r * 2, 1);
+    ctx.fillRect(cx, cy - r, 1, r * 2);
+
+    // Marcas mil-dot
+    for (let d = 18; d < r - 10; d += 18) {
+      ctx.fillRect(cx - d, cy - 3, 1, 7);
+      ctx.fillRect(cx + d, cy - 3, 1, 7);
+      ctx.fillRect(cx - 3, cy - d, 7, 1);
+      ctx.fillRect(cx - 3, cy + d, 7, 1);
+    }
+
+    // Punto central rojo (o amarillo si está recargando cerrojo)
+    ctx.fillStyle = boltCooldown > 0 ? '#f5b935' : '#ff3344';
+    ctx.fillRect(cx - 1, cy - 1, 3, 3);
+
+    // Barra de cerrojo (3s) dentro de la mirilla si acaba de disparar
+    if (boltCooldown > 0) {
+      const pct = 1 - boltCooldown / boltDuration;
+      ctx.fillStyle = 'rgba(0,0,0,0.75)';
+      ctx.fillRect(cx - 46, cy + 56, 92, 10);
+      ctx.fillStyle = '#f5b935';
+      ctx.fillRect(cx - 44, cy + 58, Math.floor(88 * pct), 6);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 6px "Press Start 2P", monospace';
+      ctx.fillStyle = '#ffd93b';
+      ctx.fillText(`RECARGANDO ${boltCooldown.toFixed(1)}s`, cx, cy + 52);
+    }
+    ctx.restore();
   }
 
   /* ---------- CHORRO Y ÁREA DE FUEGO DEL LANZALLAMAS ---------- */
@@ -865,6 +948,7 @@ window.Sprites = (function () {
     drawMedkit,
     drawFirstPersonWeapon,
     drawFlameStream,
+    drawSniperScope,
     drawCrosshair,
     drawMenuLogo
   };

@@ -88,7 +88,18 @@
     screenShake: 0,
     bannerText: '',
     bannerSub: '',
-    bannerTimer: 0
+    bannerTimer: 0,
+    sniper: {
+      active: false,
+      timer: 60,
+      ammo: 25,
+      maxAmmo: 25,
+      boltCooldown: 0,
+      boltDuration: 3.0,
+      scoped: false,
+      recoil: 0,
+      muzzleFlash: 0
+    }
   };
 
   // Cargar y guardar récords en localStorage
@@ -203,6 +214,8 @@
     state.arsenal = window.WeaponSystem.createArsenal();
     state.currentMapId = 'highway';
     state.currentMapName = '';
+    state.sniper.active = false;
+    state.sniper.scoped = false;
     state.damageFlash = 0;
     state.screenShake = 0;
     state.hitMarkerTimer = 0;
@@ -275,7 +288,55 @@
     updateHUD();
   }
 
+  function startSniperWave9(storyUpgradeNote) {
+    state.wave = 9;
+    state.isBossWave = false;
+    state.boss = null;
+    state.orbs = [];
+    state.medkits = [];
+    state.zombiesToSpawn = 0;
+    state.currentMapId = 'lab_entrance';
+    state.currentMapName = 'TORRE DEL LABORATORIO';
+
+    state.sniper.active = true;
+    state.sniper.timer = 60.0;
+    state.sniper.ammo = 25;
+    state.sniper.maxAmmo = 25;
+    state.sniper.boltCooldown = 0;
+    state.sniper.boltDuration = 3.0;
+    state.sniper.scoped = false;
+    state.sniper.recoil = 0;
+    state.sniper.muzzleFlash = 0;
+
+    // Crear 15 zombies exactos moviéndose constantemente por la entrada del laboratorio
+    state.zombies = [];
+    for (let i = 0; i < 15; i++) {
+      const z = window.Entities.createZombie(4 + (i % 2));
+      z.z = 0.24 + Math.random() * 0.62;
+      z.laneX = (Math.random() - 0.5) * 1.56;
+      z.vx = (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.34);
+      z.vz = (Math.random() - 0.5) * 0.14;
+      z.turnTimer = 1.2 + Math.random() * 2.2;
+      const proj = window.Sprites.projectRoad(z.z, z.laneX, W, H);
+      z.x = proj.x;
+      z.y = proj.y;
+      z.scale = proj.scale * 0.85;
+      state.zombies.push(z);
+    }
+
+    ui.bossHud.classList.add('hidden');
+    ui.bossPhaseLines.classList.add('hidden');
+    window.RetroAudio.setMusic('normal');
+    const sub = storyUpgradeNote
+      ? `15 ZOMBIS · 25 BALAS · 1 MIN · CLIC DER. MIRILLA · ${storyUpgradeNote}`
+      : '15 ZOMBIS · 25 BALAS · 1 MIN · CLIC DER. MIRILLA';
+    showBanner('🎯 OLEADA 9 · FRANCOTIRADOR', sub, 3.4);
+    updateHUD();
+  }
+
   function startBossWave() {
+    state.sniper.active = false;
+    state.sniper.scoped = false;
     state.isBossWave = true;
     state.zombiesToSpawn = 0;
     state.zombies = [];
@@ -333,7 +394,14 @@
           setScreen('playing');
           startWave(7, upgradeNote);
         });
+      } else if (state.wave === 8) {
+        playCutscene('sniper_find', () => {
+          setScreen('playing');
+          startSniperWave9(upgradeNote);
+        });
       } else if (state.wave === 9) {
+        state.sniper.active = false;
+        state.sniper.scoped = false;
         startBossWave();
       } else {
         startWave(nextWave, upgradeNote);
@@ -401,7 +469,9 @@
     }
   }
 
-  function triggerGameOver() {
+  function triggerGameOver(customReason) {
+    state.sniper.active = false;
+    state.sniper.scoped = false;
     window.RetroAudio.playGameOver();
     if (state.mode === 'infinite') {
       saveRecords(state.score, state.wave);
@@ -410,7 +480,9 @@
       ? 'MODO INFINITO'
       : (state.mode === 'story' ? 'MODO HISTORIA' : 'MODO NORMAL');
     const waveText = state.isBossWave ? 'JEFE FINAL' : `OLEADA ${state.wave}`;
+    const reasonHtml = customReason ? `<div style="color:#ff5b69;margin-bottom:6px"><strong>${customReason}</strong></div>` : '';
     ui.gameoverStats.innerHTML = `
+      ${reasonHtml}
       <div>MODO: <strong>${modeLabel}</strong></div>
       <div>LLEGASTE A: <strong>${waveText}</strong></div>
       <div>PUNTUACIÓN: <strong>${state.score}</strong></div>
@@ -432,8 +504,77 @@
   }
 
   /* ---------- DISPARO Y DETECCIÓN DE IMPACTOS ---------- */
+  function tryFireSniper() {
+    const sn = state.sniper;
+    if (sn.boltCooldown > 0) return;
+    if (sn.ammo <= 0) {
+      window.RetroAudio.playEmpty();
+      return;
+    }
+
+    sn.ammo--;
+    sn.boltCooldown = sn.boltDuration; // 3 segundos de recarga de cerrojo
+    sn.recoil = 1;
+    sn.muzzleFlash = 0.08;
+    state.screenShake = 5.5;
+    window.RetroAudio.playShoot('shotgun');
+    setTimeout(() => {
+      if (state.screen === 'playing' && state.sniper.active) window.RetroAudio.playReload();
+    }, 350);
+
+    // Comprobar impacto en los 15 zombies del patio (1 tiro = muerte segura)
+    const px = state.mouseX;
+    const py = state.mouseY;
+    const sorted = [...state.zombies].sort((a, b) => b.z - a.z);
+    let hit = false;
+    let isHead = false;
+
+    for (let i = 0; i < sorted.length; i++) {
+      const z = sorted[i];
+      if (z.dead) continue;
+      const head = window.Entities.pointInRect(px, py, z.headRect);
+      const body = !head && window.Entities.pointInRect(px, py, z.bodyRect);
+      if (head || body) {
+        hit = true;
+        isHead = head;
+        z.dead = true;
+        state.kills++;
+        state.score += head ? 300 : 180;
+        window.Entities.spawnParticles(state.particles, px, py, head ? '#ffdf3b' : '#4ee865', 14, 1.2);
+        if (head) {
+          state.headshots++;
+          showHeadshotBanner(z.maxHp);
+          window.RetroAudio.playHeadshot();
+        } else {
+          window.RetroAudio.playZombieDie();
+        }
+        break;
+      }
+    }
+
+    if (hit) {
+      state.hitMarkerTimer = 0.2;
+      state.hitMarkerHeadshot = isHead;
+    } else {
+      window.Entities.spawnParticles(state.particles, px, py, '#b0bed6', 4, 0.6);
+    }
+
+    state.zombies = state.zombies.filter((z) => !z.dead);
+    updateHUD();
+
+    if (state.zombies.length === 0) {
+      onWaveCleared();
+    } else if (sn.ammo <= 0) {
+      triggerGameOver('¡TE QUEDASTE SIN BALAS EN EL FRANCOTIRADOR!');
+    }
+  }
+
   function tryFire() {
     if (state.screen !== 'playing') return;
+    if (state.sniper.active) {
+      tryFireSniper();
+      return;
+    }
     const arsenal = state.arsenal;
     const w = window.WeaponSystem.getCurrent(arsenal);
 
@@ -777,6 +918,30 @@
 
     ui.scoreText.textContent = state.score;
 
+    if (state.sniper.active) {
+      const secs = Math.max(0, Math.ceil(state.sniper.timer));
+      const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+      const ss = String(secs % 60).padStart(2, '0');
+      ui.waveLabel.textContent = `🎯 FRANCOTIRADOR · ⏱ ${mm}:${ss}`;
+      ui.waveSub.textContent = `ZOMBIES: ${state.zombies.length} / 15 · [CLIC DER.] ${state.sniper.scoped ? 'QUITAR MIRILLA' : 'MIRILLA'}`;
+
+      ui.weaponNameHud.textContent = '🎯 FRANCOTIRADOR';
+      ui.ammoText.textContent = state.sniper.boltCooldown > 0
+        ? `RECARGA ${state.sniper.boltCooldown.toFixed(1)}s`
+        : `${state.sniper.ammo} / ${state.sniper.maxAmmo}`;
+      ui.ammoText.classList.toggle('empty', state.sniper.ammo <= 3 && state.sniper.boltCooldown <= 0);
+      ui.reloadBanner.classList.add('hidden');
+
+      if (state.sniper.boltCooldown > 0) {
+        ui.reloadBarWrap.classList.remove('hidden');
+        const pct = Math.min(100, ((state.sniper.boltDuration - state.sniper.boltCooldown) / state.sniper.boltDuration) * 100);
+        ui.reloadBarFill.style.width = `${pct}%`;
+      } else {
+        ui.reloadBarWrap.classList.add('hidden');
+      }
+      return;
+    }
+
     if (state.isBossWave && state.boss) {
       ui.waveLabel.textContent = state.mode === 'story' ? 'HISTORIA · OLEADA 10/10' : 'BATALLA FINAL';
       ui.waveSub.textContent = state.mode === 'story'
@@ -838,6 +1003,60 @@
     }
 
     if (state.screen !== 'playing') return;
+
+    // Lógica exclusiva de la Oleada 9 de Francotirador (Modo Historia)
+    if (state.sniper.active) {
+      const sn = state.sniper;
+      sn.timer -= dt;
+      if (sn.boltCooldown > 0) sn.boltCooldown = Math.max(0, sn.boltCooldown - dt);
+      if (sn.recoil > 0) sn.recoil = Math.max(0, sn.recoil - dt * 5);
+      if (sn.muzzleFlash > 0) sn.muzzleFlash = Math.max(0, sn.muzzleFlash - dt);
+      if (state.hitMarkerTimer > 0) state.hitMarkerTimer = Math.max(0, state.hitMarkerTimer - dt);
+      if (state.headshotBannerTimer > 0) {
+        state.headshotBannerTimer = Math.max(0, state.headshotBannerTimer - dt);
+        if (state.headshotBannerTimer === 0) ui.headshotBanner.classList.add('hidden');
+      }
+      if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt * 22);
+      if (state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt);
+
+      // Mover los 15 zombies constantemente por la entrada del laboratorio
+      for (let i = 0; i < state.zombies.length; i++) {
+        const z = state.zombies[i];
+        z.turnTimer -= dt;
+        if (z.turnTimer <= 0) {
+          z.turnTimer = 1.0 + Math.random() * 2.0;
+          z.vx = (Math.random() < 0.5 ? -1 : 1) * (0.26 + Math.random() * 0.36);
+          z.vz = (Math.random() - 0.5) * 0.16;
+        }
+        z.laneX += z.vx * dt;
+        z.z += z.vz * dt;
+        if (z.laneX < -0.82) { z.laneX = -0.82; z.vx = Math.abs(z.vx); }
+        if (z.laneX > 0.82) { z.laneX = 0.82; z.vx = -Math.abs(z.vx); }
+        if (z.z < 0.22) { z.z = 0.22; z.vz = Math.abs(z.vz); }
+        if (z.z > 0.86) { z.z = 0.86; z.vz = -Math.abs(z.vz); }
+        const proj = window.Sprites.projectRoad(z.z, z.laneX, W, H);
+        z.x = proj.x;
+        z.y = proj.y;
+        z.scale = proj.scale * 0.85;
+      }
+
+      // Partículas y textos flotantes
+      for (let i = 0; i < state.particles.length; i++) {
+        const p = state.particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.vy += 170 * dt;
+        p.life -= dt;
+      }
+      state.particles = state.particles.filter((p) => p.life > 0);
+
+      if (sn.timer <= 0 && state.zombies.length > 0) {
+        triggerGameOver('¡SE ACABÓ EL TIEMPO DE 1 MINUTO!');
+        return;
+      }
+      updateHUD();
+      return;
+    }
 
     window.WeaponSystem.update(state.arsenal, dt);
 
@@ -968,7 +1187,15 @@
       ctx.translate(sx, sy);
     }
 
-    // 1. Escenario (carretera nocturna o mapa del Modo Historia)
+    // 1. Escenario (si estamos con la mirilla del francotirador, aplicamos zoom 2.2x)
+    const isScoped = state.screen === 'playing' && state.sniper.active && state.sniper.scoped;
+    if (isScoped) {
+      ctx.save();
+      ctx.translate(W / 2, H / 2);
+      ctx.scale(2.2, 2.2);
+      ctx.translate(-state.mouseX, -state.mouseY);
+    }
+
     if (state.mode === 'story' && state.screen !== 'menu' && state.screen !== 'rules') {
       window.StoryMaps.drawMap(ctx, state.currentMapId, W, H, state.time);
     } else {
@@ -1019,10 +1246,15 @@
     }
     ctx.globalAlpha = 1;
 
+    if (isScoped) {
+      ctx.restore();
+    }
+
     // 7.5 Chorro de fuego continuo si estás disparando el Lanzallamas
     const activeW = window.WeaponSystem.getCurrent(state.arsenal);
     if (
       state.screen === 'playing' &&
+      !state.sniper.active &&
       activeW.isFlamethrower &&
       state.mouseDown &&
       !state.arsenal.reloading &&
@@ -1031,22 +1263,43 @@
       window.Sprites.drawFlameStream(ctx, W, H, state.mouseX, state.mouseY, activeW.areaRadius, state.time);
     }
 
-    // 8. Pistola / Arma en la parte central inferior
+    // 8. Arma en la parte central inferior (o mirilla telescópica si está apuntando con el francotirador)
     if (state.screen === 'playing' || state.screen === 'paused' || state.screen === 'upgrade') {
-      const reloadProg = state.arsenal.reloading
-        ? 1 - state.arsenal.reloadTimer / state.arsenal.reloadDuration
-        : 0;
-      window.Sprites.drawFirstPersonWeapon(
-        ctx,
-        W,
-        H,
-        state.arsenal.currentId,
-        state.arsenal.recoil,
-        reloadProg,
-        state.arsenal.muzzleFlash,
-        state.mouseX,
-        state.time
-      );
+      if (state.sniper.active) {
+        if (isScoped) {
+          window.Sprites.drawSniperScope(ctx, W, H, state.sniper.boltCooldown, state.sniper.boltDuration);
+        } else {
+          const boltProg = state.sniper.boltCooldown > 0
+            ? 1 - state.sniper.boltCooldown / state.sniper.boltDuration
+            : 0;
+          window.Sprites.drawFirstPersonWeapon(
+            ctx,
+            W,
+            H,
+            'sniper',
+            state.sniper.recoil,
+            boltProg,
+            state.sniper.muzzleFlash,
+            state.mouseX,
+            state.time
+          );
+        }
+      } else {
+        const reloadProg = state.arsenal.reloading
+          ? 1 - state.arsenal.reloadTimer / state.arsenal.reloadDuration
+          : 0;
+        window.Sprites.drawFirstPersonWeapon(
+          ctx,
+          W,
+          H,
+          state.arsenal.currentId,
+          state.arsenal.recoil,
+          reloadProg,
+          state.arsenal.muzzleFlash,
+          state.mouseX,
+          state.time
+        );
+      }
     }
 
     // 9. Viñeta roja cuando te muerden o te da una bola tóxica
@@ -1077,15 +1330,15 @@
       ctx.globalAlpha = 1;
     }
 
-    // 11. Mira de apuntado pixel art
-    if (state.screen === 'playing') {
+    // 11. Mira de apuntado pixel art (oculta si ya está abierta la mirilla telescópica)
+    if (state.screen === 'playing' && !isScoped) {
       window.Sprites.drawCrosshair(
         ctx,
         state.mouseX,
         state.mouseY,
         state.hitMarkerTimer,
         state.hitMarkerHeadshot,
-        state.arsenal.reloading
+        state.sniper.active ? state.sniper.boltCooldown > 0 : state.arsenal.reloading
       );
     }
 
@@ -1109,8 +1362,13 @@
       state.mouseDown = true;
       tryFire();
     } else if (e.button === 2) {
-      // Clic derecho = Recarga manual
-      window.WeaponSystem.startReload(state.arsenal);
+      // En la Oleada 9 del Modo Historia, Clic Derecho activa/desactiva la mirilla del francotirador
+      if (state.sniper.active) {
+        state.sniper.scoped = !state.sniper.scoped;
+      } else {
+        // En el resto de oleadas, Clic Derecho = Recarga manual
+        window.WeaponSystem.startReload(state.arsenal);
+      }
       updateHUD();
     }
   });
@@ -1122,7 +1380,7 @@
   viewport.addEventListener('contextmenu', (e) => e.preventDefault());
 
   viewport.addEventListener('wheel', (e) => {
-    if (state.screen !== 'playing') return;
+    if (state.screen !== 'playing' || state.sniper.active) return;
     e.preventDefault();
     const dir = e.deltaY > 0 ? 1 : -1;
     if (window.WeaponSystem.cycleWeapon(state.arsenal, dir)) {
@@ -1133,6 +1391,12 @@
   window.addEventListener('keydown', (e) => {
     const key = e.key.toLowerCase();
     if (state.screen === 'playing') {
+      if (key === 'escape' || key === 'p') {
+        setScreen('paused');
+        return;
+      }
+      // En la Oleada 9 de Francotirador no se recarga ni se cambia de arma
+      if (state.sniper.active) return;
       if (key === 'r') {
         window.WeaponSystem.startReload(state.arsenal);
         updateHUD();
@@ -1148,8 +1412,6 @@
       } else if (key === '4') {
         window.WeaponSystem.switchWeapon(state.arsenal, 'flamethrower');
         updateHUD();
-      } else if (key === 'escape' || key === 'p') {
-        setScreen('paused');
       }
     } else if (state.screen === 'paused') {
       if (key === 'escape' || key === 'p') {

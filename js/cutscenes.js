@@ -29,6 +29,11 @@ window.Cutscenes = (function () {
       { dur: 2.5, scene: 'gas_outside', text: 'Llegas a una gasolinera llena de bidones de gasolina...' },
       { dur: 2.5, scene: 'gas_inside_find', text: 'Entras a la gasolinera y encuentras un ¡LANZALLAMAS!', sfx: 'medkit' },
       { dur: 3.0, scene: 'gas_burn_all', text: '¡Lo usas para QUEMARLO TODO! Ahora el Lanzallamas es tuyo.', sfx: 'flame' }
+    ],
+    sniper_find: [
+      { dur: 2.5, scene: 'sniper_run_lab', text: 'Corres a toda velocidad hacia la entrada del laboratorio...' },
+      { dur: 2.6, scene: 'sniper_pickup', text: '¡Te encuentras un FRANCOTIRADOR con 25 balas!', sfx: 'medkit' },
+      { dur: 3.0, scene: 'sniper_tower', text: 'Subes a la torre del laboratorio. Clic derecho para la mirilla. ¡Tienes 1 minuto!', sfx: 'reload' }
     ]
   };
 
@@ -373,6 +378,60 @@ window.Cutscenes = (function () {
           const sz = 16 + (i % 4) * 10;
           ctx.fillStyle = i % 3 === 0 ? '#fff49c' : (i % 2 === 0 ? '#ff841c' : '#e02819');
           ctx.fillRect(Math.floor(fx), Math.floor(fy), sz, sz);
+        }
+        break;
+      }
+
+      /* ===== CINEMÁTICA 5: FRANCOTIRADOR Y TORRE (OLEADA 9) ===== */
+      case 'sniper_run_lab': {
+        window.StoryMaps.drawMap(ctx, 'lab_entrance', W, H, time);
+        drawHero(ctx, 60 + p * 230, 204, 1, true, time);
+        // Torre de vigilancia a la derecha
+        ctx.fillStyle = '#384257';
+        ctx.fillRect(365, 52, 54, 152);
+        ctx.fillStyle = '#222836';
+        ctx.fillRect(373, 62, 38, 22);
+        ctx.fillStyle = '#52607a';
+        ctx.fillRect(358, 46, 68, 8);
+        break;
+      }
+
+      case 'sniper_pickup': {
+        window.StoryMaps.drawMap(ctx, 'lab_entrance', W, H, time);
+        drawHero(ctx, 195, 204, 1, false, time);
+        // Rifle francotirador brillando
+        ctx.fillStyle = 'rgba(74, 216, 255, 0.28)';
+        ctx.fillRect(236, 144, 132, 46);
+        // Culata, cuerpo, mirilla telescópica y cañón largo
+        ctx.fillStyle = '#334034';
+        ctx.fillRect(246, 166, 26, 12);
+        ctx.fillStyle = '#242c38';
+        ctx.fillRect(272, 164, 40, 10);
+        ctx.fillStyle = '#5c6b82';
+        ctx.fillRect(312, 166, 46, 5);
+        // Mira telescópica arriba
+        ctx.fillStyle = '#141924';
+        ctx.fillRect(280, 154, 26, 7);
+        ctx.fillStyle = '#4ad8ff';
+        ctx.fillRect(304, 155, 4, 5);
+        break;
+      }
+
+      case 'sniper_tower': {
+        window.StoryMaps.drawMap(ctx, 'lab_entrance', W, H, time);
+        // Torre alta a la izquierda con el protagonista subiendo y apuntando desde arriba
+        ctx.fillStyle = '#384257';
+        ctx.fillRect(58, 56, 64, 186);
+        ctx.fillStyle = '#52607a';
+        ctx.fillRect(50, 50, 80, 10);
+        // Protagonista en lo alto de la torre
+        const climbY = Math.max(92, 180 - p * 100);
+        drawHero(ctx, 90, climbY, 1, p < 0.75, time);
+        // Zombies rondando por la entrada abajo
+        for (let i = 0; i < 7; i++) {
+          const zx = 175 + i * 38 + Math.sin(time * 2.5 + i) * 14;
+          const zy = 165 + (i % 3) * 20;
+          drawMiniZombie(ctx, zx, zy, time, i * 1.7, false);
         }
         break;
       }
