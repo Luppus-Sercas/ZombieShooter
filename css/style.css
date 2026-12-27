@@ -221,6 +221,30 @@ html, body {
   to { transform: scale(1.04); opacity: 1; }
 }
 
+.headshot-banner {
+  position: absolute;
+  right: 14px;
+  bottom: clamp(66px, 8.8vw, 94px);
+  padding: 8px 14px;
+  background: rgba(44, 24, 6, 0.92);
+  border: 3px solid #ffd93b;
+  color: #ffd93b;
+  font-size: clamp(11px, 1.35vw, 18px);
+  text-shadow: 2px 2px 0 #000;
+  box-shadow: 0 0 14px rgba(255, 217, 59, 0.35);
+  animation: headshotPop 0.2s ease-out;
+}
+
+.headshot-banner span {
+  color: #ff5b69;
+}
+
+@keyframes headshotPop {
+  0% { transform: scale(0.78); opacity: 0.7; }
+  60% { transform: scale(1.1); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
 .hud-bottom {
   display: flex;
   justify-content: space-between;

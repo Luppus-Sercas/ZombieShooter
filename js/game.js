@@ -27,6 +27,8 @@
     bossHpFill: document.getElementById('boss-hp-fill'),
     bossHpText: document.getElementById('boss-hp-text'),
     reloadBanner: document.getElementById('reload-banner'),
+    headshotBanner: document.getElementById('headshot-banner'),
+    headshotDmg: document.getElementById('headshot-dmg'),
     weaponNameHud: document.getElementById('weapon-name-hud'),
     ammoText: document.getElementById('ammo-text'),
     reloadBarWrap: document.getElementById('reload-bar-wrap'),
@@ -75,6 +77,7 @@
     mouseDown: false,
     hitMarkerTimer: 0,
     hitMarkerHeadshot: false,
+    headshotBannerTimer: 0,
     damageFlash: 0,
     screenShake: 0,
     bannerText: '',
@@ -143,10 +146,21 @@
 
     if (name !== 'playing') {
       state.mouseDown = false;
+      state.headshotBannerTimer = 0;
+      ui.headshotBanner.classList.add('hidden');
     }
     if (name === 'menu' || name === 'gameover' || name === 'victory') {
       window.RetroAudio.setMusic('off');
     }
+  }
+
+  function showHeadshotBanner(dmg) {
+    state.headshotBannerTimer = 1.0;
+    ui.headshotDmg.textContent = `-${dmg}`;
+    ui.headshotBanner.classList.remove('hidden');
+    ui.headshotBanner.style.animation = 'none';
+    void ui.headshotBanner.offsetWidth;
+    ui.headshotBanner.style.animation = '';
   }
 
   function showBanner(title, sub, duration) {
@@ -409,7 +423,7 @@
 
         if (isHead) {
           state.headshots++;
-          window.Entities.addFloatingText(state.floatingTexts, px, py - 10, `HEADSHOT! -${dmg}`, '#ffd93b', 1.15);
+          showHeadshotBanner(dmg);
         } else {
           window.Entities.addFloatingText(state.floatingTexts, px, py - 6, `-${dmg}`, '#ffffff', 0.95);
         }
@@ -453,7 +467,7 @@
 
         if (isHead) {
           state.headshots++;
-          window.Entities.addFloatingText(state.floatingTexts, px, py - 12, `HEADSHOT! -${dmg}`, '#ffd93b', 1.2);
+          showHeadshotBanner(dmg);
         } else {
           window.Entities.addFloatingText(state.floatingTexts, px, py - 6, `-${dmg}`, '#e7b5ff', 0.95);
         }
@@ -540,6 +554,12 @@
     }
 
     if (state.hitMarkerTimer > 0) state.hitMarkerTimer = Math.max(0, state.hitMarkerTimer - dt);
+    if (state.headshotBannerTimer > 0) {
+      state.headshotBannerTimer = Math.max(0, state.headshotBannerTimer - dt);
+      if (state.headshotBannerTimer === 0) {
+        ui.headshotBanner.classList.add('hidden');
+      }
+    }
     if (state.damageFlash > 0) state.damageFlash = Math.max(0, state.damageFlash - dt);
     if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt * 22);
     if (state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt);
