@@ -1065,6 +1065,9 @@
     ui.ammoText.textContent = state.arsenal.reloading ? 'RECARGANDO...' : `${w.ammo} / ${maxMag}`;
     ui.ammoText.classList.toggle('empty', w.ammo === 0 && !state.arsenal.reloading);
 
+    ui.reloadBanner.textContent = w.isFlamethrower
+      ? '🔥 SIN COMBUSTIBLE — SE RECARGA AL TERMINAR LA OLEADA'
+      : '¡SIN BALAS! PULSA [R] O CLIC DERECHO PARA RECARGAR';
     ui.reloadBanner.classList.toggle('hidden', !(w.ammo === 0 && !state.arsenal.reloading && state.screen === 'playing'));
 
     if (state.arsenal.reloading) {

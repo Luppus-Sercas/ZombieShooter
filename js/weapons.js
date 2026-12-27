@@ -144,6 +144,8 @@ window.WeaponSystem = (function () {
 
   function startReload(arsenal) {
     const w = getCurrent(arsenal);
+    // El lanzallamas no se puede recargar durante la oleada (se recarga al terminar cada oleada)
+    if (w.isFlamethrower) return false;
     const maxMag = getEffectiveMag(arsenal, w);
     if (arsenal.reloading || w.ammo >= maxMag) return false;
     arsenal.reloading = true;
