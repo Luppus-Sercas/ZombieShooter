@@ -10,7 +10,7 @@ window.WeaponSystem = (function () {
       damage: 28,
       magSize: 12,
       fireRate: 0.21,
-      reloadTime: 1.15,
+      reloadTime: 0.75,
       auto: false,
       pellets: 1,
       spread: 0
@@ -21,7 +21,7 @@ window.WeaponSystem = (function () {
       damage: 22,
       magSize: 6,
       fireRate: 0.62,
-      reloadTime: 1.55,
+      reloadTime: 1.05,
       auto: false,
       pellets: 5,
       spread: 26
@@ -32,7 +32,7 @@ window.WeaponSystem = (function () {
       damage: 16,
       magSize: 28,
       fireRate: 0.095,
-      reloadTime: 1.35,
+      reloadTime: 0.90,
       auto: true,
       pellets: 1,
       spread: 9
@@ -77,7 +77,7 @@ window.WeaponSystem = (function () {
   }
 
   function getEffectiveReload(arsenal, weapon) {
-    return Math.max(0.45, weapon.reloadTime * arsenal.reloadMult);
+    return Math.max(0.32, weapon.reloadTime * arsenal.reloadMult);
   }
 
   function switchWeapon(arsenal, id) {
