@@ -39,9 +39,13 @@
 
         <!-- Barra de vida del Boss -->
         <div id="boss-hud" class="boss-hud hidden">
-          <div class="boss-title">☠️ JEFE FINAL: SEÑOR DE LA CARRETERA ☠️</div>
+          <div id="boss-title" class="boss-title">☠️ JEFE FINAL: SEÑOR DE LA CARRETERA ☠️</div>
           <div class="bar-track boss-track">
             <div id="boss-hp-fill" class="bar-fill boss-fill" style="width: 100%"></div>
+            <div id="boss-phase-lines" class="boss-phase-lines hidden">
+              <span class="phase-line" style="left: 33.33%"></span>
+              <span class="phase-line" style="left: 66.66%"></span>
+            </div>
             <span id="boss-hp-text" class="bar-text">6500 / 6500</span>
           </div>
         </div>
@@ -93,6 +97,12 @@
         <button id="btn-pause" class="icon-btn hidden" title="Pausar partida (ESC)">⏸ PAUSA</button>
       </div>
 
+      <!-- OVERLAY DE CINEMÁTICAS (MODO HISTORIA) -->
+      <div id="cutscene-ui" class="cutscene-ui hidden">
+        <button id="btn-skip-cutscene" class="icon-btn skip-btn">SALTAR &gt;&gt;</button>
+        <div id="cutscene-subtitle" class="cutscene-subtitle hidden"></div>
+      </div>
+
       <!-- MENÚ PRINCIPAL -->
       <div id="screen-menu" class="overlay">
         <div class="menu-card">
@@ -100,6 +110,7 @@
           <p class="menu-subtitle">CARRETERA NOCTURNA · EDICIÓN RETRO</p>
 
           <div class="menu-buttons">
+            <button id="btn-story" class="pixel-btn story">📖 MODO HISTORIA</button>
             <button id="btn-play" class="pixel-btn primary">▶ JUGAR (10 OLEADAS + BOSS)</button>
             <button id="btn-infinite" class="pixel-btn warning">∞ MODO INFINITO</button>
             <button id="btn-rules" class="pixel-btn secondary">📜 REGLAS Y CONTROLES</button>
@@ -193,9 +204,11 @@
 
   <!-- Scripts del juego (ordenados para funcionar también abriendo index.html directamente) -->
   <script src="js/audio.js"></script>
+  <script src="js/maps.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/weapons.js"></script>
   <script src="js/entities.js"></script>
+  <script src="js/cutscenes.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>
