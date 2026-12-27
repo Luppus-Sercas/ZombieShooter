@@ -109,10 +109,10 @@ html, body {
 
 .hud-top {
   display: grid;
-  grid-template-columns: 1.15fr 1.4fr 0.85fr;
+  grid-template-columns: 1.05fr 1.35fr 0.72fr;
   gap: 10px;
   align-items: start;
-  padding-right: 175px;
+  padding-right: clamp(210px, 24vw, 265px);
 }
 
 .hud-box {
