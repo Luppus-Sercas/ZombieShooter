@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ZOMBIE SHOOTER — Pixel Art Arcade</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-shell">
+    <div id="viewport">
+      <!-- Lienzo principal en resolución pixel art (480x270 escalado) -->
+      <canvas id="game-canvas" width="480" height="270"></canvas>
+
+      <!-- HUD durante la partida -->
+      <div id="hud" class="hidden">
+        <div class="hud-top">
+          <div class="hud-box hud-hp">
+            <div class="hud-label">VIDA</div>
+            <div class="bar-track">
+              <div id="hp-fill" class="bar-fill hp-fill" style="width: 100%"></div>
+              <span id="hp-text" class="bar-text">100 / 100</span>
+            </div>
+          </div>
+
+          <div class="hud-box hud-wave">
+            <div id="wave-label" class="wave-title">OLEADA 1 / 10</div>
+            <div id="wave-sub" class="wave-sub">ZOMBIES NIVEL 1 · RESTANTES: 0</div>
+          </div>
+
+          <div class="hud-box hud-score">
+            <div class="hud-label">PUNTOS</div>
+            <div id="score-text" class="score-val">0</div>
+          </div>
+        </div>
+
+        <!-- Barra de vida del Boss -->
+        <div id="boss-hud" class="boss-hud hidden">
+          <div class="boss-title">☠️ JEFE FINAL: SEÑOR DE LA CARRETERA ☠️</div>
+          <div class="bar-track boss-track">
+            <div id="boss-hp-fill" class="bar-fill boss-fill" style="width: 100%"></div>
+            <span id="boss-hp-text" class="bar-text">1000 / 1000</span>
+          </div>
+        </div>
+
+        <!-- Aviso de recarga -->
+        <div id="reload-banner" class="reload-banner hidden">
+          ¡SIN BALAS! PULSA [R] O CLIC DERECHO PARA RECARGAR
+        </div>
+
+        <!-- Barra inferior de armas y munición -->
+        <div class="hud-bottom">
+          <div id="weapon-slots" class="weapon-slots">
+            <div class="weapon-slot active" data-weapon="pistol">
+              <span class="slot-key">1</span>
+              <span class="slot-name">PISTOLA</span>
+            </div>
+            <div class="weapon-slot locked" data-weapon="shotgun">
+              <span class="slot-key">2</span>
+              <span class="slot-name">ESCOPETA</span>
+            </div>
+            <div class="weapon-slot locked" data-weapon="smg">
+              <span class="slot-key">3</span>
+              <span class="slot-name">METRALLETA</span>
+            </div>
+          </div>
+
+          <div class="hud-box hud-ammo">
+            <div id="weapon-name-hud" class="hud-label">PISTOLA</div>
+            <div id="ammo-text" class="ammo-val">12 / 12</div>
+            <div id="reload-bar-wrap" class="reload-bar-wrap hidden">
+              <div id="reload-bar-fill" class="reload-bar-fill"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Botones flotantes siempre accesibles (Sonido y Pausa) -->
+      <div class="top-controls">
+        <button id="btn-mute" class="icon-btn" title="Activar / Silenciar sonido">🔊 SONIDO</button>
+        <button id="btn-pause" class="icon-btn hidden" title="Pausar partida (ESC)">⏸ PAUSA</button>
+      </div>
+
+      <!-- MENÚ PRINCIPAL -->
+      <div id="screen-menu" class="overlay">
+        <div class="menu-card">
+          <canvas id="logo-canvas" width="380" height="104" aria-label="ZOMBIE SHOOTER"></canvas>
+          <p class="menu-subtitle">CARRETERA NOCTURNA · EDICIÓN RETRO</p>
+
+          <div class="menu-buttons">
+            <button id="btn-play" class="pixel-btn primary">▶ JUGAR (10 OLEADAS + BOSS)</button>
+            <button id="btn-infinite" class="pixel-btn warning">∞ MODO INFINITO</button>
+            <button id="btn-rules" class="pixel-btn secondary">📜 REGLAS Y CONTROLES</button>
+          </div>
+
+          <div id="menu-records" class="records-strip">
+            <span>🏆 RÉCORD INFINITO: <strong id="rec-score">0</strong> PTS</span>
+            <span>·</span>
+            <span>🌊 OLEADA MÁX: <strong id="rec-wave">0</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANTALLA DE REGLAS -->
+      <div id="screen-rules" class="overlay hidden">
+        <div class="modal-card rules-card">
+          <h2 class="modal-title">📜 REGLAS Y CONTROLES</h2>
+          <div class="rules-grid">
+            <div class="rules-block">
+              <h3>🎮 CONTROLES</h3>
+              <ul>
+                <li><strong>RATÓN:</strong> Apuntar la mira</li>
+                <li><strong>CLIC IZQUIERDO:</strong> Disparar (mantén pulsado con la Metralleta)</li>
+                <li><strong>TECLA R / CLIC DERECHO:</strong> Recargar el arma (¡obligatorio!)</li>
+                <li><strong>TECLAS 1, 2, 3 o RUEDA:</strong> Cambiar de arma</li>
+                <li><strong>ESC o P:</strong> Pausar la partida</li>
+              </ul>
+            </div>
+            <div class="rules-block">
+              <h3>🧟 CÓMO JUGAR</h3>
+              <ul>
+                <li><strong>HEADSHOTS:</strong> ¡Disparar a la cabeza hace el <strong>DOBLE DE DAÑO</strong>!</li>
+                <li><strong>OLEADAS:</strong> Cada 2 oleadas los zombies suben de nivel y tienen más vida.</li>
+                <li><strong>BOTIQUINES:</strong> A veces sueltan botiquines en la carretera. ¡Dispárales para curarte!</li>
+                <li><strong>MEJORAS:</strong> Al terminar cada oleada eliges mejoras o nuevas armas.</li>
+                <li><strong>BOSS FINAL:</strong> Al superar la oleada 10 en Modo Jugar aparece el Jefe. Invoca zombies nivel 5 y lanza bolas tóxicas que puedes destruir disparándoles.</li>
+                <li><strong>MODO INFINITO:</strong> Sobrevive todas las oleadas que puedas y bate tu récord.</li>
+              </ul>
+            </div>
+          </div>
+          <button id="btn-rules-back" class="pixel-btn primary">← VOLVER AL MENÚ</button>
+        </div>
+      </div>
+
+      <!-- PANTALLA DE MEJORAS ENTRE OLEADAS -->
+      <div id="screen-upgrade" class="overlay hidden">
+        <div class="modal-card upgrade-card">
+          <h2 id="upgrade-title" class="modal-title">¡OLEADA COMPLETADA!</h2>
+          <p class="upgrade-sub">ELIGE UNA MEJORA PARA LA SIGUIENTE OLEADA:</p>
+          <div id="upgrade-options" class="upgrade-options"></div>
+        </div>
+      </div>
+
+      <!-- PANTALLA DE PAUSA -->
+      <div id="screen-pause" class="overlay hidden">
+        <div class="modal-card small-card">
+          <h2 class="modal-title">⏸ PAUSA</h2>
+          <div class="menu-buttons">
+            <button id="btn-resume" class="pixel-btn primary">▶ CONTINUAR</button>
+            <button id="btn-pause-menu" class="pixel-btn danger">🏠 SALIR AL MENÚ</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANTALLA DE GAME OVER -->
+      <div id="screen-gameover" class="overlay hidden">
+        <div class="modal-card small-card">
+          <h2 class="modal-title danger-text">💀 HAS CAÍDO 💀</h2>
+          <div id="gameover-stats" class="end-stats"></div>
+          <div class="menu-buttons">
+            <button id="btn-retry" class="pixel-btn primary">↻ REINTENTAR</button>
+            <button id="btn-gameover-menu" class="pixel-btn secondary">🏠 MENÚ PRINCIPAL</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANTALLA DE VICTORIA -->
+      <div id="screen-victory" class="overlay hidden">
+        <div class="modal-card small-card">
+          <h2 class="modal-title victory-text">🏆 ¡VICTORIA! 🏆</h2>
+          <p class="victory-desc">¡DERROTASTE AL JEFE FINAL Y LIMPIASTE LA CARRETERA!</p>
+          <div id="victory-stats" class="end-stats"></div>
+          <div class="menu-buttons">
+            <button id="btn-victory-infinite" class="pixel-btn warning">∞ PROBAR MODO INFINITO</button>
+            <button id="btn-victory-menu" class="pixel-btn secondary">🏠 MENÚ PRINCIPAL</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts del juego (ordenados para funcionar también abriendo index.html directamente) -->
+  <script src="js/audio.js"></script>
+  <script src="js/sprites.js"></script>
+  <script src="js/weapons.js"></script>
+  <script src="js/entities.js"></script>
+  <script src="js/game.js"></script>
+</body>
+</html>

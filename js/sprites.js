@@ -1,0 +1,727 @@
+/* =========================================================
+   ZOMBIE SHOOTER — Motor de Sprites y Escenario Pixel Art
+   ========================================================= */
+
+window.Sprites = (function () {
+  const HORIZON_Y = 108;
+
+  // Estrellas fijas para el cielo nocturno
+  const STARS = [];
+  for (let i = 0; i < 42; i++) {
+    STARS.push({
+      x: (i * 73 + 19) % 476 + 2,
+      y: (i * 37 + 11) % 86 + 4,
+      twinkleOffset: i * 0.7,
+      size: i % 5 === 0 ? 2 : 1
+    });
+  }
+
+  // Farolas a ambos lados de la carretera (de lejos a cerca)
+  const LAMP_DEPTHS = [0.16, 0.36, 0.62, 0.90];
+
+  // Paletas por nivel de zombie (cada 2 oleadas sube de nivel)
+  const ZOMBIE_TIERS = [
+    // Nivel 1: Zombie clásico verde
+    { skin: '#67b85c', skinDark: '#3f7d3a', shirt: '#4d5d7a', pants: '#2d3547', eye: '#ff3b47', glow: null },
+    // Nivel 2: Zombie nocturno azulado más duro
+    { skin: '#64a3a8', skinDark: '#3b6a70', shirt: '#6b4545', pants: '#2c2533', eye: '#ffd93b', glow: null },
+    // Nivel 3: Mutante tóxico (traje amarillo)
+    { skin: '#8fd14f', skinDark: '#4f8524', shirt: '#c7a228', pants: '#3e3b24', eye: '#ff5100', glow: '#9dff3b' },
+    // Nivel 4: Zombie blindado carmesí
+    { skin: '#a87d8a', skinDark: '#694350', shirt: '#8f2433', pants: '#242733', eye: '#ff2442', glow: '#ff425e' },
+    // Nivel 5+: Ápice radiactivo morado/ácido
+    { skin: '#9d66d6', skinDark: '#572d85', shirt: '#232838', pants: '#171a26', eye: '#39ff74', glow: '#b85cff' }
+  ];
+
+  function getTier(level) {
+    const idx = Math.min(ZOMBIE_TIERS.length - 1, Math.max(0, level - 1));
+    return ZOMBIE_TIERS[idx];
+  }
+
+  // Helper de perspectiva de la carretera
+  function projectRoad(z, laneX, W, H) {
+    // z en [0.02 .. 1.05]
+    const clampedZ = Math.max(0.02, z);
+    const persp = Math.pow(clampedZ, 1.48);
+    const y = HORIZON_Y + persp * (H - HORIZON_Y - 8);
+    const halfRoad = 28 + persp * (W * 0.48 - 28);
+    const x = W / 2 + laneX * halfRoad;
+    const scale = 0.16 + persp * 1.18;
+    return { x, y, scale, halfRoad };
+  }
+
+  // Calcula el brillo parpadeante de cada farola
+  function getLampBrightness(index, side, time) {
+    const seed = index * 13.7 + (side < 0 ? 3.1 : 9.4);
+    const baseWave = Math.sin(time * (2.6 + index * 0.5) + seed);
+    const fastBuzz = Math.sin(time * (27 + index * 7) + seed * 2.3);
+    const stutter = Math.sin(time * (6.3 + index * 1.9) + seed * 4.1);
+
+    // Algunas farolas parpadean más dramáticamente que otras
+    if ((index + (side > 0 ? 1 : 0)) % 2 === 0) {
+      if (stutter > 0.72 && fastBuzz > 0.1) return 0.12;
+      if (stutter > 0.55) return 0.45 + 0.3 * Math.max(0, fastBuzz);
+      return 0.88 + 0.12 * baseWave;
+    } else {
+      if (stutter < -0.78 && fastBuzz < 0) return 0.08;
+      if (stutter < -0.62) return 0.52;
+      return 0.92 + 0.08 * baseWave;
+    }
+  }
+
+  /* ---------- ESCENARIO: CARRETERA NOCTURNA CON FAROLAS ---------- */
+  function drawNightHighway(ctx, W, H, time) {
+    // 1. Cielo nocturno en bandas pixel art
+    const skyBands = ['#070a17', '#0a1024', '#0e1733', '#141f40', '#1a264a'];
+    const bandH = Math.ceil(HORIZON_Y / skyBands.length);
+    for (let i = 0; i < skyBands.length; i++) {
+      ctx.fillStyle = skyBands[i];
+      ctx.fillRect(0, i * bandH, W, bandH + 1);
+    }
+
+    // 2. Estrellas parpadeando
+    for (let i = 0; i < STARS.length; i++) {
+      const s = STARS[i];
+      const alpha = 0.45 + 0.55 * Math.sin(time * 2.1 + s.twinkleOffset);
+      ctx.fillStyle = `rgba(220, 232, 255, ${alpha.toFixed(2)})`;
+      ctx.fillRect(s.x, s.y, s.size, s.size);
+    }
+
+    // 3. Luna pixel art
+    const moonX = 376;
+    const moonY = 34;
+    ctx.fillStyle = 'rgba(220, 235, 190, 0.12)';
+    ctx.fillRect(moonX - 18, moonY - 18, 36, 36);
+    ctx.fillStyle = '#e8ecc8';
+    ctx.fillRect(moonX - 10, moonY - 12, 20, 24);
+    ctx.fillRect(moonX - 12, moonY - 10, 24, 20);
+    // Cráteres
+    ctx.fillStyle = '#c4c9a3';
+    ctx.fillRect(moonX - 6, moonY - 5, 4, 4);
+    ctx.fillRect(moonX + 3, moonY + 1, 5, 4);
+    ctx.fillRect(moonX - 2, moonY + 6, 3, 3);
+
+    // 4. Silueta de bosque/colinas al horizonte
+    ctx.fillStyle = '#090e1c';
+    for (let x = 0; x < W; x += 8) {
+      const ridge = Math.floor(6 + Math.sin(x * 0.04) * 5 + Math.cos(x * 0.11) * 4);
+      ctx.fillRect(x, HORIZON_Y - ridge, 8, ridge + 2);
+    }
+
+    // Resplandor tenue en el centro del horizonte
+    ctx.fillStyle = 'rgba(42, 68, 92, 0.35)';
+    ctx.fillRect(W / 2 - 48, HORIZON_Y - 8, 96, 10);
+
+    // 5. Terreno a los lados de la carretera
+    ctx.fillStyle = '#0c1218';
+    ctx.fillRect(0, HORIZON_Y, W, H - HORIZON_Y);
+
+    // Franjas de tierra/hierba oscura
+    for (let y = HORIZON_Y; y < H; y += 6) {
+      ctx.fillStyle = ((y - HORIZON_Y) / 6) % 2 === 0 ? '#0e161d' : '#0a1016';
+      ctx.fillRect(0, y, W, 6);
+    }
+
+    // 6. Carretera de asfalto en perspectiva
+    const topHalf = 28;
+    const botHalf = W * 0.48;
+
+    // Arcén / grava
+    ctx.fillStyle = '#232834';
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - topHalf - 4, HORIZON_Y);
+    ctx.lineTo(W / 2 + topHalf + 4, HORIZON_Y);
+    ctx.lineTo(W / 2 + botHalf + 24, H);
+    ctx.lineTo(W / 2 - botHalf - 24, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Asfalto principal
+    ctx.fillStyle = '#181c26';
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - topHalf, HORIZON_Y);
+    ctx.lineTo(W / 2 + topHalf, HORIZON_Y);
+    ctx.lineTo(W / 2 + botHalf, H);
+    ctx.lineTo(W / 2 - botHalf, H);
+    ctx.closePath();
+    ctx.fill();
+
+    // Textura pixelada sutil de asfalto en bandas
+    for (let i = 0; i < 16; i++) {
+      const z1 = i / 16;
+      const z2 = (i + 1) / 16;
+      const p1 = projectRoad(z1, 0, W, H);
+      const p2 = projectRoad(z2, 0, W, H);
+      if (i % 2 === 0) {
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.025)';
+        ctx.fillRect(W / 2 - p2.halfRoad, Math.floor(p1.y), p2.halfRoad * 2, Math.max(1, Math.ceil(p2.y - p1.y)));
+      }
+    }
+
+    // Líneas blancas laterales de la carretera
+    ctx.strokeStyle = '#7b879e';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(W / 2 - topHalf + 2, HORIZON_Y);
+    ctx.lineTo(W / 2 - botHalf + 12, H);
+    ctx.moveTo(W / 2 + topHalf - 2, HORIZON_Y);
+    ctx.lineTo(W / 2 + botHalf - 12, H);
+    ctx.stroke();
+
+    // Línea central discontinua amarilla
+    for (let i = 0; i < 8; i++) {
+      const zStart = 0.06 + i * 0.125;
+      const zEnd = zStart + 0.062;
+      const p1 = projectRoad(zStart, 0, W, H);
+      const p2 = projectRoad(zEnd, 0, W, H);
+      const w1 = Math.max(1, Math.floor(p1.scale * 2.5));
+      const w2 = Math.max(2, Math.floor(p2.scale * 3.5));
+      ctx.fillStyle = '#c49b2d';
+      ctx.beginPath();
+      ctx.moveTo(W / 2 - w1, p1.y);
+      ctx.lineTo(W / 2 + w1, p1.y);
+      ctx.lineTo(W / 2 + w2, p2.y);
+      ctx.lineTo(W / 2 - w2, p2.y);
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    // 7. Farolas a ambos lados (de lejos a cerca) con parpadeo y conos de luz
+    for (let i = 0; i < LAMP_DEPTHS.length; i++) {
+      const z = LAMP_DEPTHS[i];
+      for (const side of [-1, 1]) {
+        const brightness = getLampBrightness(i, side, time);
+        drawStreetLamp(ctx, W, H, z, side, brightness);
+      }
+    }
+  }
+
+  function drawStreetLamp(ctx, W, H, z, side, brightness) {
+    const base = projectRoad(z, side * 1.14, W, H);
+    const poleH = Math.max(14, Math.floor(94 * base.scale));
+    const poleW = Math.max(2, Math.floor(4 * base.scale));
+    const armLen = Math.max(6, Math.floor(24 * base.scale));
+    const px = Math.floor(base.x);
+    const py = Math.floor(base.y);
+    const topY = py - poleH;
+    const headX = px - side * armLen;
+
+    // Cono de luz sobre el asfalto (si la farola está encendida)
+    if (brightness > 0.14) {
+      const poolW = Math.floor(46 * base.scale);
+      const poolH = Math.floor(14 * base.scale);
+      const poolX = Math.floor(headX);
+
+      // Haz de luz triangular suave
+      ctx.fillStyle = `rgba(255, 224, 130, ${(0.10 * brightness).toFixed(3)})`;
+      ctx.beginPath();
+      ctx.moveTo(headX - 2, topY + 3);
+      ctx.lineTo(headX + 2, topY + 3);
+      ctx.lineTo(poolX + poolW, py + 2);
+      ctx.lineTo(poolX - poolW, py + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Charco de luz en la carretera
+      ctx.fillStyle = `rgba(255, 232, 150, ${(0.18 * brightness).toFixed(3)})`;
+      ctx.fillRect(poolX - poolW, py - Math.floor(poolH / 2), poolW * 2, poolH);
+    }
+
+    // Poste metálico
+    ctx.fillStyle = '#2b3345';
+    ctx.fillRect(px - Math.floor(poleW / 2), topY, poleW, poleH);
+    ctx.fillStyle = '#404c66';
+    ctx.fillRect(px - Math.floor(poleW / 2), topY, Math.max(1, Math.floor(poleW / 2)), poleH);
+
+    // Brazo superior hacia la carretera
+    const armStart = Math.min(px, headX);
+    ctx.fillStyle = '#333d52';
+    ctx.fillRect(armStart, topY, Math.abs(headX - px) + 1, Math.max(2, Math.floor(3 * base.scale)));
+
+    // Carcasa de la lámpara
+    const lampW = Math.max(4, Math.floor(9 * base.scale));
+    const lampH = Math.max(2, Math.floor(4 * base.scale));
+    ctx.fillStyle = '#1d2433';
+    ctx.fillRect(headX - Math.floor(lampW / 2), topY, lampW, lampH);
+
+    // Bombilla brillante + halo
+    if (brightness > 0.14) {
+      const halo = Math.max(4, Math.floor(14 * base.scale));
+      ctx.fillStyle = `rgba(255, 215, 100, ${(0.28 * brightness).toFixed(3)})`;
+      ctx.fillRect(headX - halo, topY - Math.floor(halo * 0.4), halo * 2, Math.floor(halo * 1.4));
+
+      ctx.fillStyle = `rgba(255, 248, 196, ${Math.min(1, brightness + 0.1).toFixed(2)})`;
+      ctx.fillRect(headX - Math.floor(lampW * 0.4), topY + lampH - 1, Math.max(2, Math.floor(lampW * 0.8)), Math.max(2, Math.floor(3 * base.scale)));
+    } else {
+      ctx.fillStyle = '#3d392e';
+      ctx.fillRect(headX - Math.floor(lampW * 0.35), topY + lampH - 1, Math.max(2, Math.floor(lampW * 0.7)), Math.max(1, Math.floor(2 * base.scale)));
+    }
+  }
+
+  /* ---------- ZOMBIE PIXEL ART ---------- */
+  function drawZombie(ctx, z, time) {
+    const tier = getTier(z.level);
+    const s = z.scale;
+    const cx = Math.floor(z.x);
+    const footY = Math.floor(z.y);
+    const step = Math.sin(time * (5.5 + z.speed * 10) + z.animSeed);
+    const bob = Math.floor(Math.abs(step) * 3 * s);
+    const sway = Math.floor(step * 2.5 * s);
+
+    // Dimensiones base en píxeles a escala 1.0
+    const u = Math.max(1, Math.round(2.4 * s));
+    const hitFlash = z.hitFlashTimer > 0;
+
+    // Sombra bajo los pies
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.fillRect(cx - u * 5, footY - u, u * 10, u * 2);
+
+    // Piernas (animación de caminar)
+    const leftLegOff = step > 0 ? -u : 0;
+    const rightLegOff = step <= 0 ? -u : 0;
+    ctx.fillStyle = hitFlash ? '#ffffff' : tier.pants;
+    ctx.fillRect(cx - u * 3 + sway, footY - u * 7 + leftLegOff, u * 2, u * 7);
+    ctx.fillRect(cx + u * 1 + sway, footY - u * 7 + rightLegOff, u * 2, u * 7);
+
+    // Torso
+    const torsoX = cx - u * 4 + sway;
+    const torsoY = footY - u * 15 - bob;
+    const torsoW = u * 8;
+    const torsoH = u * 8;
+    ctx.fillStyle = hitFlash ? '#ffffff' : tier.shirt;
+    ctx.fillRect(torsoX, torsoY, torsoW, torsoH);
+
+    // Detalle de costillas / rasgadura en la camisa
+    if (!hitFlash) {
+      ctx.fillStyle = tier.skinDark;
+      ctx.fillRect(torsoX + u * 2, torsoY + u * 2, u * 4, u * 2);
+      // Si es nivel 4+, hombreras de armadura
+      if (z.level >= 4) {
+        ctx.fillStyle = '#c2cadb';
+        ctx.fillRect(torsoX - u, torsoY, u * 2, u * 2);
+        ctx.fillRect(torsoX + torsoW - u, torsoY, u * 2, u * 2);
+      }
+    }
+
+    // Brazos extendidos hacia adelante
+    const armWave = Math.floor(Math.cos(time * 5 + z.animSeed) * u * 0.7);
+    ctx.fillStyle = hitFlash ? '#ffffff' : tier.skin;
+    ctx.fillRect(torsoX - u * 2, torsoY + u + armWave, u * 2, u * 5);
+    ctx.fillRect(torsoX + torsoW, torsoY + u - armWave, u * 2, u * 5);
+    // Manos oscuras
+    if (!hitFlash) {
+      ctx.fillStyle = tier.skinDark;
+      ctx.fillRect(torsoX - u * 2, torsoY + u * 5 + armWave, u * 2, u * 2);
+      ctx.fillRect(torsoX + torsoW, torsoY + u * 5 - armWave, u * 2, u * 2);
+    }
+
+    // Cabeza (zona de HEADSHOT bien diferenciada)
+    const headW = u * 6;
+    const headH = u * 6;
+    const headX = cx - Math.floor(headW / 2) + sway;
+    const headY = torsoY - headH - Math.max(1, Math.floor(u * 0.4));
+
+    // Aura sutil para zombies nivel 3+
+    if (tier.glow && !hitFlash) {
+      ctx.fillStyle = tier.glow + '33';
+      ctx.fillRect(headX - u, headY - u, headW + u * 2, headH + u * 2);
+    }
+
+    ctx.fillStyle = hitFlash ? '#ffffff' : tier.skin;
+    ctx.fillRect(headX, headY, headW, headH);
+
+    if (!hitFlash) {
+      // Sombra lateral de la cabeza
+      ctx.fillStyle = tier.skinDark;
+      ctx.fillRect(headX, headY, u, headH);
+      // Ojos brillantes
+      ctx.fillStyle = tier.eye;
+      ctx.fillRect(headX + u * 1, headY + u * 2, u, u);
+      ctx.fillRect(headX + u * 4, headY + u * 2, u, u);
+      // Boca abierta
+      ctx.fillStyle = '#240b10';
+      ctx.fillRect(headX + u * 2, headY + u * 4, u * 2, u);
+    }
+
+    // Guardar hitboxes exactos en coordenadas de canvas (ligeramente generosos para que se sienta genial apuntar)
+    const pad = Math.max(2, u * 0.7);
+    z.headRect = {
+      x: headX - pad,
+      y: headY - pad,
+      w: headW + pad * 2,
+      h: headH + pad * 1.5
+    };
+    z.bodyRect = {
+      x: torsoX - u * 2 - pad * 0.5,
+      y: torsoY,
+      w: torsoW + u * 4 + pad,
+      h: footY - torsoY
+    };
+
+    // Barra de vida y etiqueta de nivel encima de la cabeza
+    if (z.hp < z.maxHp || z.level >= 2) {
+      const barW = Math.max(18, u * 8);
+      const barH = Math.max(3, Math.floor(u * 1.1));
+      const barX = cx - Math.floor(barW / 2) + sway;
+      const barY = headY - barH - 4;
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(barX - 1, barY - 1, barW + 2, barH + 2);
+      const ratio = Math.max(0, z.hp / z.maxHp);
+      ctx.fillStyle = ratio > 0.45 ? '#39e56a' : '#ff3b4a';
+      ctx.fillRect(barX, barY, Math.ceil(barW * ratio), barH);
+    }
+  }
+
+  /* ---------- BOSS FINAL PIXEL ART ---------- */
+  function drawBoss(ctx, boss, time) {
+    const cx = Math.floor(boss.x);
+    const baseY = Math.floor(boss.y);
+    const breathe = Math.floor(Math.sin(time * 3.2) * 3);
+    const hitFlash = boss.hitFlashTimer > 0;
+    const isCasting = boss.castAnimTimer > 0;
+
+    // Aura oscura pulsante detrás del Boss
+    const auraR = 48 + Math.floor(Math.sin(time * 5) * 5);
+    ctx.fillStyle = isCasting ? 'rgba(195, 65, 255, 0.28)' : 'rgba(110, 28, 165, 0.18)';
+    ctx.fillRect(cx - auraR, baseY - 102 + breathe, auraR * 2, 96);
+
+    // Sombra gigante en la carretera
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+    ctx.fillRect(cx - 42, baseY - 4, 84, 10);
+
+    // Piernas robustas
+    ctx.fillStyle = hitFlash ? '#fff' : '#261838';
+    ctx.fillRect(cx - 26, baseY - 30, 18, 30);
+    ctx.fillRect(cx + 8, baseY - 30, 18, 30);
+
+    // Torso colosal blindado
+    const torsoX = cx - 34;
+    const torsoY = baseY - 76 + breathe;
+    ctx.fillStyle = hitFlash ? '#fff' : '#3a2257';
+    ctx.fillRect(torsoX, torsoY, 68, 48);
+
+    if (!hitFlash) {
+      // Costillas / núcleo tóxico en el pecho
+      ctx.fillStyle = '#1b0f29';
+      ctx.fillRect(cx - 16, torsoY + 10, 32, 26);
+      ctx.fillStyle = isCasting ? '#ff5ef7' : '#39ff74';
+      ctx.fillRect(cx - 10, torsoY + 14, 20, 16);
+      ctx.fillStyle = '#d4ffde';
+      ctx.fillRect(cx - 4, torsoY + 18, 8, 8);
+      // Hombreras con pinchos
+      ctx.fillStyle = '#5c3c82';
+      ctx.fillRect(torsoX - 10, torsoY - 4, 18, 16);
+      ctx.fillRect(torsoX + 60, torsoY - 4, 18, 16);
+    }
+
+    // Brazos (se levantan cuando invoca zombies o lanza bola tóxica)
+    ctx.fillStyle = hitFlash ? '#fff' : '#6c439e';
+    if (isCasting) {
+      ctx.fillRect(torsoX - 18, torsoY - 26, 14, 38);
+      ctx.fillRect(torsoX + 72, torsoY - 26, 14, 38);
+      // Energía en las manos
+      ctx.fillStyle = '#5eff7e';
+      ctx.fillRect(torsoX - 20, torsoY - 34, 18, 10);
+      ctx.fillRect(torsoX + 70, torsoY - 34, 18, 10);
+    } else {
+      ctx.fillRect(torsoX - 16, torsoY + 10, 14, 36);
+      ctx.fillRect(torsoX + 70, torsoY + 10, 14, 36);
+    }
+
+    // Cabeza con cuernos (punto débil: DOBLE DAÑO)
+    const headX = cx - 18;
+    const headY = torsoY - 30;
+    const headW = 36;
+    const headH = 30;
+
+    ctx.fillStyle = hitFlash ? '#fff' : '#7b4fb0';
+    ctx.fillRect(headX, headY, headW, headH);
+
+    if (!hitFlash) {
+      // Cuernos pixel art
+      ctx.fillStyle = '#d4c8e8';
+      ctx.fillRect(headX - 6, headY - 8, 8, 12);
+      ctx.fillRect(headX + headW - 2, headY - 8, 8, 12);
+      // Ojos brillantes verdes/rojos
+      ctx.fillStyle = isCasting ? '#ff3b5c' : '#39ff74';
+      ctx.fillRect(headX + 6, headY + 9, 8, 6);
+      ctx.fillRect(headX + 22, headY + 9, 8, 6);
+      // Mandíbula
+      ctx.fillStyle = '#180b24';
+      ctx.fillRect(headX + 8, headY + 20, 20, 7);
+      ctx.fillStyle = '#e8e2f0';
+      ctx.fillRect(headX + 10, headY + 20, 3, 4);
+      ctx.fillRect(headX + 16, headY + 20, 3, 4);
+      ctx.fillRect(headX + 22, headY + 20, 3, 4);
+    }
+
+    boss.headRect = { x: headX - 4, y: headY - 6, w: headW + 8, h: headH + 6 };
+    boss.bodyRect = { x: torsoX - 14, y: torsoY, w: 96, h: baseY - torsoY };
+  }
+
+  /* ---------- BOLA TÓXICA DEL BOSS ---------- */
+  function drawToxicOrb(ctx, orb, time) {
+    const r = Math.max(4, Math.floor(orb.radius));
+    const x = Math.floor(orb.x);
+    const y = Math.floor(orb.y);
+    const pulse = Math.floor(Math.sin(time * 16 + orb.seed) * 2);
+
+    ctx.fillStyle = 'rgba(85, 255, 95, 0.28)';
+    ctx.fillRect(x - r - 4 - pulse, y - r - 4 - pulse, (r + 4 + pulse) * 2, (r + 4 + pulse) * 2);
+    ctx.fillStyle = '#29cc4a';
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+    ctx.fillStyle = '#a8ff61';
+    ctx.fillRect(x - Math.floor(r * 0.6), y - Math.floor(r * 0.6), Math.max(2, Math.floor(r * 1.2)), Math.max(2, Math.floor(r * 1.2)));
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(x - 2, y - 2, 3, 3);
+  }
+
+  /* ---------- BOTIQUÍN PIXEL ART ---------- */
+  function drawMedkit(ctx, m, time) {
+    const s = m.scale;
+    const w = Math.max(12, Math.floor(20 * s));
+    const h = Math.max(10, Math.floor(16 * s));
+    const bob = Math.floor(Math.sin(time * 6 + m.seed) * 2);
+    const x = Math.floor(m.x - w / 2);
+    const y = Math.floor(m.y - h + bob);
+
+    // Resplandor verde/blanco para que destaque en la carretera
+    ctx.fillStyle = 'rgba(72, 240, 120, 0.25)';
+    ctx.fillRect(x - 3, y - 3, w + 6, h + 6);
+
+    // Caja blanca con borde
+    ctx.fillStyle = '#1b2233';
+    ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = '#f2f6ff';
+    ctx.fillRect(x, y, w, h);
+
+    // Asa superior
+    ctx.fillStyle = '#9aa7bd';
+    ctx.fillRect(x + Math.floor(w * 0.3), y - 3, Math.floor(w * 0.4), 3);
+
+    // Cruz roja
+    ctx.fillStyle = '#e82e3d';
+    const cw = Math.max(3, Math.floor(w * 0.24));
+    const ch = Math.max(3, Math.floor(h * 0.66));
+    ctx.fillRect(x + Math.floor((w - cw) / 2), y + Math.floor((h - ch) / 2), cw, ch);
+    ctx.fillRect(x + Math.floor((w - ch) / 2), y + Math.floor((h - cw) / 2), ch, cw);
+
+    m.hitRect = { x: x - 6, y: y - 6, w: w + 12, h: h + 12 };
+  }
+
+  /* ---------- ARMA EN PRIMERA PERSONA (PARTE CENTRAL INFERIOR) ---------- */
+  function drawFirstPersonWeapon(ctx, W, H, weaponId, recoil, reloadProgress, muzzleFlash, aimX, time) {
+    // Leve desplazamiento horizontal siguiendo el ratón + respiración
+    const swayX = Math.floor(((aimX / W) - 0.5) * 26);
+    const breatheY = Math.floor(Math.sin(time * 3.2) * 1.5);
+    const kickY = Math.floor(recoil * 16);
+    // Animación de recarga (el arma baja y vuelve a subir)
+    const reloadOffset = reloadProgress > 0 ? Math.floor(Math.sin(reloadProgress * Math.PI) * 44) : 0;
+
+    const cx = Math.floor(W / 2) + swayX;
+    const baseY = H + breatheY + kickY + reloadOffset;
+
+    // Fogonazo de disparo
+    if (muzzleFlash > 0 && reloadProgress === 0) {
+      const fy = weaponId === 'shotgun' ? baseY - 76 : (weaponId === 'smg' ? baseY - 74 : baseY - 70);
+      const fw = weaponId === 'shotgun' ? 38 : 26;
+      ctx.fillStyle = 'rgba(255, 190, 40, 0.35)';
+      ctx.fillRect(cx - fw, fy - fw, fw * 2, fw * 2);
+      ctx.fillStyle = '#ff9d1c';
+      ctx.fillRect(cx - Math.floor(fw * 0.7), fy - Math.floor(fw * 0.6), Math.floor(fw * 1.4), Math.floor(fw * 1.2));
+      ctx.fillStyle = '#fff6b0';
+      ctx.fillRect(cx - Math.floor(fw * 0.35), fy - Math.floor(fw * 0.35), Math.floor(fw * 0.7), Math.floor(fw * 0.7));
+    }
+
+    if (weaponId === 'pistol') {
+      // Mano y guante
+      ctx.fillStyle = '#2a3040';
+      ctx.fillRect(cx - 18, baseY - 26, 36, 30);
+      ctx.fillStyle = '#d49c79';
+      ctx.fillRect(cx - 12, baseY - 32, 24, 10);
+
+      // Corredera / cañón de la pistola pixel art
+      ctx.fillStyle = '#1d222e';
+      ctx.fillRect(cx - 12, baseY - 66, 24, 42);
+      ctx.fillStyle = '#4e5970';
+      ctx.fillRect(cx - 10, baseY - 64, 20, 34);
+      ctx.fillStyle = '#7c8aa6';
+      ctx.fillRect(cx - 8, baseY - 64, 6, 32);
+      // Mira trasera y delantera
+      ctx.fillStyle = '#11151f';
+      ctx.fillRect(cx - 6, baseY - 68, 3, 4);
+      ctx.fillRect(cx + 3, baseY - 68, 3, 4);
+      ctx.fillStyle = '#39ff74';
+      ctx.fillRect(cx - 1, baseY - 66, 2, 2);
+      // Boca del cañón
+      ctx.fillStyle = '#090b10';
+      ctx.fillRect(cx - 4, baseY - 62, 8, 6);
+    } else if (weaponId === 'shotgun') {
+      // Doble cañón / escopeta pesada
+      ctx.fillStyle = '#5c361e'; // culata de madera
+      ctx.fillRect(cx - 22, baseY - 26, 44, 30);
+      ctx.fillStyle = '#7d4a2a';
+      ctx.fillRect(cx - 18, baseY - 24, 16, 26);
+
+      // Guardamanos
+      ctx.fillStyle = '#242a38';
+      ctx.fillRect(cx - 18, baseY - 50, 36, 26);
+      // Doble cañón metálico
+      ctx.fillStyle = '#3c4559';
+      ctx.fillRect(cx - 16, baseY - 76, 14, 34);
+      ctx.fillRect(cx + 2, baseY - 76, 14, 34);
+      ctx.fillStyle = '#7988a6';
+      ctx.fillRect(cx - 14, baseY - 74, 4, 30);
+      ctx.fillRect(cx + 4, baseY - 74, 4, 30);
+      // Bocas
+      ctx.fillStyle = '#0a0d14';
+      ctx.fillRect(cx - 13, baseY - 74, 8, 5);
+      ctx.fillRect(cx + 5, baseY - 74, 8, 5);
+      // Mira
+      ctx.fillStyle = '#ff5151';
+      ctx.fillRect(cx - 1, baseY - 78, 2, 4);
+    } else {
+      // Metralleta (SMG) táctica
+      ctx.fillStyle = '#1f2636';
+      ctx.fillRect(cx - 20, baseY - 28, 40, 32);
+      // Cuerpo cuadrado táctico
+      ctx.fillStyle = '#2c364a';
+      ctx.fillRect(cx - 15, baseY - 62, 30, 38);
+      ctx.fillStyle = '#536280';
+      ctx.fillRect(cx - 13, baseY - 60, 8, 34);
+      // Cargador lateral
+      ctx.fillStyle = '#1a202e';
+      ctx.fillRect(cx + 15, baseY - 46, 18, 10);
+      // Cañón largo con silenciador/freno
+      ctx.fillStyle = '#384359';
+      ctx.fillRect(cx - 6, baseY - 78, 12, 20);
+      ctx.fillStyle = '#11151f';
+      ctx.fillRect(cx - 3, baseY - 78, 6, 4);
+      // Punto de mira holográfico verde
+      ctx.fillStyle = '#121824';
+      ctx.fillRect(cx - 7, baseY - 64, 14, 8);
+      ctx.fillStyle = '#39ff74';
+      ctx.fillRect(cx - 1, baseY - 61, 2, 2);
+    }
+  }
+
+  /* ---------- MIRA RETRO PIXEL ART ---------- */
+  function drawCrosshair(ctx, x, y, hitMarkerTimer, isHeadshotMarker, isReloading) {
+    const cx = Math.floor(x);
+    const cy = Math.floor(y);
+    const color = isReloading ? '#f5b935' : '#39ff74';
+
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(cx - 9, cy - 1, 6, 3);
+    ctx.fillRect(cx + 4, cy - 1, 6, 3);
+    ctx.fillRect(cx - 1, cy - 9, 3, 6);
+    ctx.fillRect(cx - 1, cy + 4, 3, 6);
+
+    ctx.fillStyle = color;
+    ctx.fillRect(cx - 8, cy, 4, 1);
+    ctx.fillRect(cx + 5, cy, 4, 1);
+    ctx.fillRect(cx, cy - 8, 1, 4);
+    ctx.fillRect(cx, cy + 5, 1, 4);
+    ctx.fillRect(cx, cy, 1, 1);
+
+    // X de impacto / headshot
+    if (hitMarkerTimer > 0) {
+      ctx.fillStyle = isHeadshotMarker ? '#ffdf3b' : '#ff3b4a';
+      const d = 5;
+      for (let i = 2; i <= d; i++) {
+        ctx.fillRect(cx - i, cy - i, 2, 2);
+        ctx.fillRect(cx + i - 1, cy - i, 2, 2);
+        ctx.fillRect(cx - i, cy + i - 1, 2, 2);
+        ctx.fillRect(cx + i - 1, cy + i - 1, 2, 2);
+      }
+    }
+  }
+
+  /* ---------- LOGO PIXEL ART DEL MENÚ PRINCIPAL ---------- */
+  function drawMenuLogo(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const W = canvas.width;
+    const H = canvas.height;
+    ctx.imageSmoothingEnabled = false;
+    ctx.clearRect(0, 0, W, H);
+
+    // Marco oscuro pixelado
+    ctx.fillStyle = '#090d18';
+    ctx.fillRect(4, 4, W - 8, H - 8);
+    ctx.strokeStyle = '#39e56a';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(4, 4, W - 8, H - 8);
+
+    // Líneas de carretera decorativas de fondo
+    ctx.fillStyle = '#121a2e';
+    ctx.fillRect(10, 10, W - 20, H - 20);
+    ctx.fillStyle = '#1b2640';
+    for (let x = 16; x < W - 20; x += 28) {
+      ctx.fillRect(x, H / 2 - 2, 14, 4);
+    }
+
+    // Calavera pixel art a la izquierda y derecha
+    drawMiniSkull(ctx, 22, 34);
+    drawMiniSkull(ctx, W - 46, 34);
+
+    // Texto ZOMBIE en verde radiactivo con sombra dura
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = 'bold 30px "Press Start 2P", monospace';
+    ctx.fillStyle = '#0a2912';
+    ctx.fillText('ZOMBIE', W / 2 + 3, 39 + 3);
+    ctx.fillStyle = '#39e56a';
+    ctx.fillText('ZOMBIE', W / 2, 39);
+
+    // Gotas de baba verde cayendo de "ZOMBIE"
+    ctx.fillStyle = '#39e56a';
+    const drips = [108, 146, 198, 254, 272];
+    for (let i = 0; i < drips.length; i++) {
+      const h = 6 + (i % 3) * 4;
+      ctx.fillRect(drips[i], 52, 4, h);
+      ctx.fillRect(drips[i] + 1, 52 + h, 2, 3);
+    }
+
+    // Texto SHOOTER en amarillo/rojo arcade
+    ctx.font = 'bold 24px "Press Start 2P", monospace';
+    ctx.fillStyle = '#3b090e';
+    ctx.fillText('SHOOTER', W / 2 + 3, 76 + 3);
+    ctx.fillStyle = '#ff4252';
+    ctx.fillText('SHOOTER', W / 2, 76);
+
+    // Destellos / agujeros de bala
+    ctx.fillStyle = '#ffd93b';
+    ctx.fillRect(68, 20, 4, 4);
+    ctx.fillRect(306, 78, 4, 4);
+  }
+
+  function drawMiniSkull(ctx, x, y) {
+    ctx.fillStyle = '#d8e3f8';
+    ctx.fillRect(x + 4, y, 16, 14);
+    ctx.fillRect(x + 2, y + 4, 20, 10);
+    ctx.fillRect(x + 6, y + 14, 12, 6);
+    // Ojos rojos
+    ctx.fillStyle = '#e82e3d';
+    ctx.fillRect(x + 5, y + 6, 4, 4);
+    ctx.fillRect(x + 15, y + 6, 4, 4);
+    // Dientes
+    ctx.fillStyle = '#090d18';
+    ctx.fillRect(x + 8, y + 16, 2, 4);
+    ctx.fillRect(x + 12, y + 16, 2, 4);
+    ctx.fillRect(x + 16, y + 16, 2, 4);
+  }
+
+  return {
+    HORIZON_Y,
+    projectRoad,
+    drawNightHighway,
+    drawZombie,
+    drawBoss,
+    drawToxicOrb,
+    drawMedkit,
+    drawFirstPersonWeapon,
+    drawCrosshair,
+    drawMenuLogo
+  };
+})();
