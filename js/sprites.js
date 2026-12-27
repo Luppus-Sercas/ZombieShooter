@@ -460,6 +460,75 @@ window.Sprites = (function () {
 
     boss.headRect = { x: headX - 4, y: headY - 6, w: headW + 8, h: headH + 6 };
     boss.bodyRect = { x: torsoX - 14, y: torsoY, w: 96, h: baseY - torsoY };
+
+    // Elementos exclusivos del Boss del Modo Historia (escudo invulnerable, cuerda + roca, estrellas de mareo)
+    if (boss.isStoryBoss) {
+      if (!boss.stunned) {
+        // Escudo brillante indicando que tus balas no le hacen daño todavía
+        ctx.strokeStyle = 'rgba(90, 215, 255, 0.55)';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(torsoX - 16, headY - 10, 100, baseY - headY + 12);
+      } else {
+        // Estrellas amarillas girando sobre su cabeza (MAREADO)
+        for (let i = 0; i < 3; i++) {
+          const ang = time * 5.2 + (i * Math.PI * 2) / 3;
+          const sx = Math.floor(cx + Math.cos(ang) * 24);
+          const sy = Math.floor(headY - 10 + Math.sin(ang) * 6);
+          ctx.fillStyle = '#ffd93b';
+          ctx.fillRect(sx - 2, sy - 2, 5, 5);
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(sx - 1, sy - 1, 2, 2);
+        }
+      }
+
+      // Cuerda y roca colgando encima del Boss
+      if (boss.rockState === 'hanging') {
+        const ropeTop = 10;
+        const rockTop = Math.floor(boss.rockY);
+        const sway = Math.floor(Math.sin(time * 3.5) * 2);
+        const rx = cx + sway;
+
+        // Cuerda vertical (se vuelve roja/parpadea al recibir impactos)
+        ctx.fillStyle = boss.ropeHitFlash > 0 ? '#ffffff' : (boss.ropeHp <= 3 ? '#ff5b69' : '#d6a45a');
+        ctx.fillRect(rx - 3, ropeTop, 6, rockTop - ropeTop);
+        ctx.fillStyle = '#8c5e28';
+        ctx.fillRect(rx - 1, ropeTop, 2, rockTop - ropeTop);
+
+        // Indicador claro de la cuerda para disparar 10 veces
+        ctx.textAlign = 'left';
+        ctx.font = 'bold 7px "Press Start 2P", monospace';
+        ctx.fillStyle = '#000000';
+        ctx.fillText(`CUERDA ${boss.ropeHp}/${boss.ropeMaxHp}`, rx + 13, ropeTop + 17);
+        ctx.fillStyle = '#ffd93b';
+        ctx.fillText(`CUERDA ${boss.ropeHp}/${boss.ropeMaxHp}`, rx + 12, ropeTop + 16);
+
+        // Hitbox generoso de la cuerda
+        boss.ropeRect = {
+          x: rx - 16,
+          y: ropeTop,
+          w: 32,
+          h: Math.max(24, rockTop - ropeTop + 6)
+        };
+
+        // Roca gigante atada a la cuerda
+        drawHangingRock(ctx, rx, rockTop);
+      } else if (boss.rockState === 'falling') {
+        drawHangingRock(ctx, cx, Math.floor(boss.rockY));
+      }
+    }
+  }
+
+  function drawHangingRock(ctx, cx, topY) {
+    ctx.fillStyle = '#4c5261';
+    ctx.fillRect(cx - 22, topY + 4, 44, 22);
+    ctx.fillRect(cx - 16, topY, 32, 30);
+    ctx.fillStyle = '#6c7487';
+    ctx.fillRect(cx - 14, topY + 3, 18, 10);
+    ctx.fillStyle = '#2d313d';
+    ctx.fillRect(cx + 2, topY + 14, 16, 10);
+    // Nudo de cuerda alrededor de la roca
+    ctx.fillStyle = '#c49247';
+    ctx.fillRect(cx - 6, topY - 2, 12, 4);
   }
 
   /* ---------- BOLA TÓXICA DEL BOSS ---------- */

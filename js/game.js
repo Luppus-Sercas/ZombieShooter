@@ -24,8 +24,12 @@
     waveSub: document.getElementById('wave-sub'),
     scoreText: document.getElementById('score-text'),
     bossHud: document.getElementById('boss-hud'),
+    bossTitle: document.getElementById('boss-title'),
+    bossPhaseLines: document.getElementById('boss-phase-lines'),
     bossHpFill: document.getElementById('boss-hp-fill'),
     bossHpText: document.getElementById('boss-hp-text'),
+    cutsceneUi: document.getElementById('cutscene-ui'),
+    cutsceneSubtitle: document.getElementById('cutscene-subtitle'),
     reloadBanner: document.getElementById('reload-banner'),
     headshotBanner: document.getElementById('headshot-banner'),
     headshotDmg: document.getElementById('headshot-dmg'),
@@ -52,8 +56,10 @@
 
   // Estado global del juego
   let state = {
-    screen: 'menu', // 'menu' | 'rules' | 'playing' | 'upgrade' | 'paused' | 'gameover' | 'victory'
-    mode: 'normal', // 'normal' | 'infinite'
+    screen: 'menu', // 'menu' | 'rules' | 'cutscene' | 'playing' | 'upgrade' | 'paused' | 'gameover' | 'victory'
+    mode: 'normal', // 'normal' | 'infinite' | 'story'
+    currentMapId: 'highway',
+    currentMapName: '',
     time: 0,
     hp: 100,
     maxHp: 100,
@@ -138,6 +144,7 @@
     ui.screenPause.classList.toggle('hidden', name !== 'paused');
     ui.screenGameover.classList.toggle('hidden', name !== 'gameover');
     ui.screenVictory.classList.toggle('hidden', name !== 'victory');
+    ui.cutsceneUi.classList.toggle('hidden', name !== 'cutscene');
 
     const inGame = name === 'playing' || name === 'upgrade' || name === 'paused';
     ui.hud.classList.toggle('hidden', !inGame);
@@ -149,9 +156,17 @@
       state.headshotBannerTimer = 0;
       ui.headshotBanner.classList.add('hidden');
     }
-    if (name === 'menu' || name === 'gameover' || name === 'victory') {
+    if (name === 'menu' || name === 'gameover' || name === 'victory' || name === 'cutscene') {
       window.RetroAudio.setMusic('off');
     }
+  }
+
+  function playCutscene(cutsceneId, onDone) {
+    setScreen('cutscene');
+    window.Cutscenes.start(cutsceneId, () => {
+      ui.cutsceneSubtitle.classList.add('hidden');
+      if (onDone) onDone();
+    });
   }
 
   function showHeadshotBanner(dmg) {
@@ -186,13 +201,22 @@
     state.particles = [];
     state.floatingTexts = [];
     state.arsenal = window.WeaponSystem.createArsenal();
+    state.currentMapId = 'highway';
+    state.currentMapName = '';
     state.damageFlash = 0;
     state.screenShake = 0;
     state.hitMarkerTimer = 0;
 
-    setScreen('playing');
-    startWave(1);
-    updateHUD();
+    if (mode === 'story') {
+      playCutscene('intro', () => {
+        setScreen('playing');
+        startWave(1);
+      });
+    } else {
+      setScreen('playing');
+      startWave(1);
+      updateHUD();
+    }
   }
 
   function startWave(waveNum) {
@@ -201,20 +225,35 @@
     state.boss = null;
     state.orbs = [];
     const level = getZombieLevelForWave(waveNum);
-    state.zombiesToSpawn = 5 + waveNum * 2;
-    state.spawnInterval = Math.max(0.55, 1.55 - waveNum * 0.08);
-    state.spawnTimer = 0.6;
 
     ui.bossHud.classList.add('hidden');
-    const hasFlame = waveNum === 9 || waveNum === 10;
-    window.WeaponSystem.setWave9Flamethrower(state.arsenal, hasFlame);
+    ui.bossPhaseLines.classList.add('hidden');
     window.RetroAudio.setMusic('normal');
-    if (waveNum === 9) {
-      showBanner('OLEADA 9 · 🔥 LANZALLAMAS', 'DISPONIBLE EN OLEADA 9, 10 Y BOSS · ¡DAÑO EN ÁREA!', 2.9);
-    } else if (waveNum === 10) {
-      showBanner('OLEADA 10 · 🔥 LANZALLAMAS', `ZOMBIES NIVEL ${level} · ¡ÚLTIMA OLEADA ANTES DEL BOSS!`, 2.6);
+
+    if (state.mode === 'story') {
+      const map = window.StoryMaps.getMapForWave(waveNum);
+      state.currentMapId = map.id;
+      state.currentMapName = map.name;
+      // Oleadas más largas que el modo normal
+      state.zombiesToSpawn = 9 + waveNum * 3;
+      state.spawnInterval = Math.max(0.48, 1.32 - waveNum * 0.07);
+      state.spawnTimer = 0.6;
+      showBanner(`HISTORIA · OLEADA ${waveNum}/10`, `📍 ${map.name}`, 2.5);
     } else {
-      showBanner(`OLEADA ${waveNum}`, `ZOMBIES NIVEL ${level}`, 2.1);
+      state.currentMapId = 'highway';
+      state.currentMapName = '';
+      state.zombiesToSpawn = 5 + waveNum * 2;
+      state.spawnInterval = Math.max(0.55, 1.55 - waveNum * 0.08);
+      state.spawnTimer = 0.6;
+      const hasFlame = waveNum === 9 || waveNum === 10;
+      window.WeaponSystem.setWave9Flamethrower(state.arsenal, hasFlame);
+      if (waveNum === 9) {
+        showBanner('OLEADA 9 · 🔥 LANZALLAMAS', 'DISPONIBLE EN OLEADA 9, 10 Y BOSS · ¡DAÑO EN ÁREA!', 2.9);
+      } else if (waveNum === 10) {
+        showBanner('OLEADA 10 · 🔥 LANZALLAMAS', `ZOMBIES NIVEL ${level} · ¡ÚLTIMA OLEADA ANTES DEL BOSS!`, 2.6);
+      } else {
+        showBanner(`OLEADA ${waveNum}`, `ZOMBIES NIVEL ${level}`, 2.1);
+      }
     }
     updateHUD();
   }
@@ -224,18 +263,66 @@
     state.zombiesToSpawn = 0;
     state.zombies = [];
     state.orbs = [];
-    window.WeaponSystem.setWave9Flamethrower(state.arsenal, true);
-    state.boss = window.Entities.createBoss(W, H);
+
+    const isStory = state.mode === 'story';
+    if (isStory) {
+      state.wave = 10;
+      state.currentMapId = 'laboratory';
+      state.currentMapName = 'LABORATORIO SECRETO';
+      state.boss = window.Entities.createBoss(W, H, true);
+      ui.bossTitle.textContent = '🧪 JEFE DEL LABORATORIO (3 FASES) · ¡DISPARA A LA CUERDA! 🧪';
+      ui.bossPhaseLines.classList.remove('hidden');
+      showBanner('¡BOSS DEL LABORATORIO!', 'DISPARA 10 VECES A LA CUERDA PARA TIRAR LA ROCA', 3.2);
+    } else {
+      window.WeaponSystem.setWave9Flamethrower(state.arsenal, true);
+      state.boss = window.Entities.createBoss(W, H, false);
+      ui.bossTitle.textContent = '☠️ JEFE FINAL: SEÑOR DE LA CARRETERA ☠️';
+      ui.bossPhaseLines.classList.add('hidden');
+      showBanner('¡JEFE FINAL!', 'INVOCA ZOMBIES NIVEL 5 · ¡APUNTA A LA CABEZA!', 2.8);
+    }
 
     ui.bossHud.classList.remove('hidden');
     window.RetroAudio.playBossRoar();
     window.RetroAudio.setMusic('boss');
-    showBanner('¡JEFE FINAL!', 'INVOCA ZOMBIES NIVEL 5 · ¡APUNTA A LA CABEZA!', 2.8);
     updateHUD();
   }
 
   function onWaveCleared() {
     window.RetroAudio.playWaveClear();
+
+    // Modo Historia: sin pantalla de mejoras, curación automática y cinemáticas entre tramos
+    if (state.mode === 'story') {
+      state.hp = Math.min(state.maxHp, state.hp + 35);
+      for (const w of Object.values(state.arsenal.weapons)) {
+        if (w.unlocked) w.ammo = window.WeaponSystem.getEffectiveMag(state.arsenal, w);
+      }
+      const nextWave = state.wave + 1;
+      if (state.wave === 2) {
+        playCutscene('shotgun_find', () => {
+          window.WeaponSystem.unlockStoryWeapon(state.arsenal, 'shotgun');
+          setScreen('playing');
+          startWave(3);
+        });
+      } else if (state.wave === 4) {
+        playCutscene('smg_find', () => {
+          window.WeaponSystem.unlockStoryWeapon(state.arsenal, 'smg');
+          setScreen('playing');
+          startWave(5);
+        });
+      } else if (state.wave === 6) {
+        playCutscene('flamethrower_find', () => {
+          window.WeaponSystem.unlockStoryWeapon(state.arsenal, 'flamethrower');
+          setScreen('playing');
+          startWave(7);
+        });
+      } else if (state.wave === 9) {
+        startBossWave();
+      } else {
+        startWave(nextWave);
+      }
+      return;
+    }
+
     const keepFlameNext = state.wave === 9 || (state.mode === 'normal' && state.wave === NORMAL_MAX_WAVES);
     if (!keepFlameNext) {
       window.WeaponSystem.setWave9Flamethrower(state.arsenal, false);
@@ -301,7 +388,9 @@
     if (state.mode === 'infinite') {
       saveRecords(state.score, state.wave);
     }
-    const modeLabel = state.mode === 'infinite' ? 'MODO INFINITO' : 'MODO NORMAL';
+    const modeLabel = state.mode === 'infinite'
+      ? 'MODO INFINITO'
+      : (state.mode === 'story' ? 'MODO HISTORIA' : 'MODO NORMAL');
     const waveText = state.isBossWave ? 'JEFE FINAL' : `OLEADA ${state.wave}`;
     ui.gameoverStats.innerHTML = `
       <div>MODO: <strong>${modeLabel}</strong></div>
@@ -470,13 +559,36 @@
       }
     }
 
-    // 4. Boss final
+    // 4. Boss final (y cuerda de la roca en Modo Historia)
     if (state.boss && !state.boss.dead) {
       const boss = state.boss;
+
+      // Comprobar impacto en la cuerda de la roca (10 disparos para romperla)
+      if (boss.isStoryBoss && boss.rockState === 'hanging' && window.Entities.pointInRect(px, py, boss.ropeRect)) {
+        boss.ropeHp = Math.max(0, boss.ropeHp - 1);
+        boss.ropeHitFlash = 0.1;
+        window.Entities.spawnParticles(state.particles, px, py, '#ffd93b', 7, 0.9);
+        window.Entities.addFloatingText(state.floatingTexts, px, py - 8, `CUERDA ${boss.ropeHp}/${boss.ropeMaxHp}`, '#ffd93b', 0.95);
+        if (boss.ropeHp <= 0) {
+          boss.rockState = 'falling';
+          window.RetroAudio.playBossRoar();
+          window.Entities.spawnParticles(state.particles, boss.x, boss.rockY, '#d6a45a', 14, 1.2);
+        }
+        return { hit: true, headshot: false };
+      }
+
       const isHead = window.Entities.pointInRect(px, py, boss.headRect);
       const isBody = !isHead && window.Entities.pointInRect(px, py, boss.bodyRect);
 
       if (isHead || isBody) {
+        // En Modo Historia, tus armas no le hacen daño hasta que caiga la roca y lo maree
+        if (boss.isStoryBoss && !boss.stunned) {
+          window.RetroAudio.playEmpty();
+          window.Entities.spawnParticles(state.particles, px, py, '#75dcff', 6, 0.8);
+          window.Entities.addFloatingText(state.floatingTexts, px, py - 8, '¡DISPARA A LA CUERDA!', '#75dcff', 0.95);
+          return { hit: true, headshot: false };
+        }
+
         const dmg = isHead ? baseDamage * 2 : baseDamage;
         boss.hp = Math.max(0, boss.hp - dmg);
         boss.hitFlashTimer = 0.07;
@@ -593,11 +705,26 @@
       }
     }
 
-    // Dañar al Boss final si está dentro del área de llamas
+    // Dañar al Boss final (y quemar la cuerda en Modo Historia)
     if (state.boss && !state.boss.dead) {
       const boss = state.boss;
-      if (circleIntersectsRect(cx, cy, radius, boss.bodyRect) || circleIntersectsRect(cx, cy, radius, boss.headRect)) {
+      if (boss.isStoryBoss && boss.rockState === 'hanging' && circleIntersectsRect(cx, cy, radius * 0.75, boss.ropeRect)) {
         anyHit = true;
+        boss.ropeHp = Math.max(0, boss.ropeHp - 1);
+        boss.ropeHitFlash = 0.08;
+        window.Entities.spawnParticles(state.particles, boss.x, boss.rockY - 8, '#ffd93b', 6, 0.9);
+        if (boss.ropeHp <= 0) {
+          boss.rockState = 'falling';
+          window.RetroAudio.playBossRoar();
+        }
+      } else if (circleIntersectsRect(cx, cy, radius, boss.bodyRect) || circleIntersectsRect(cx, cy, radius, boss.headRect)) {
+        anyHit = true;
+        if (boss.isStoryBoss && !boss.stunned) {
+          if (Math.random() < 0.25) {
+            window.Entities.addFloatingText(state.floatingTexts, boss.x, boss.y - 75, '¡QUEMA LA CUERDA!', '#75dcff', 0.9);
+          }
+          return anyHit;
+        }
         boss.hp = Math.max(0, boss.hp - dmg);
         boss.hitFlashTimer = 0.06;
 
@@ -633,8 +760,10 @@
     ui.scoreText.textContent = state.score;
 
     if (state.isBossWave && state.boss) {
-      ui.waveLabel.textContent = 'BATALLA FINAL';
-      ui.waveSub.textContent = `ZOMBIES NIVEL 5 ACTIVOS: ${state.zombies.length}`;
+      ui.waveLabel.textContent = state.mode === 'story' ? 'HISTORIA · OLEADA 10/10' : 'BATALLA FINAL';
+      ui.waveSub.textContent = state.mode === 'story'
+        ? `📍 LABORATORIO · ${state.boss.stunned ? '¡BOSS MAREADO! ¡DISPARA!' : `CUERDA: ${state.boss.ropeHp}/${state.boss.ropeMaxHp}`}`
+        : `ZOMBIES NIVEL 5 ACTIVOS: ${state.zombies.length}`;
       const bossPct = Math.max(0, (state.boss.hp / state.boss.maxHp) * 100);
       ui.bossHpFill.style.width = `${bossPct}%`;
       ui.bossHpText.textContent = `${state.boss.hp} / ${state.boss.maxHp}`;
@@ -643,8 +772,10 @@
       const remaining = state.zombiesToSpawn + state.zombies.length;
       ui.waveLabel.textContent = state.mode === 'infinite'
         ? `OLEADA ${state.wave} (INFINITO)`
-        : `OLEADA ${state.wave} / ${NORMAL_MAX_WAVES}`;
-      ui.waveSub.textContent = `ZOMBIES NIVEL ${level} · RESTANTES: ${remaining}`;
+        : (state.mode === 'story' ? `HISTORIA · OLEADA ${state.wave} / 10` : `OLEADA ${state.wave} / ${NORMAL_MAX_WAVES}`);
+      ui.waveSub.textContent = state.mode === 'story'
+        ? `📍 ${state.currentMapName} · RESTANTES: ${remaining}`
+        : `ZOMBIES NIVEL ${level} · RESTANTES: ${remaining}`;
     }
 
     // Armas y munición
@@ -680,6 +811,14 @@
   function update(dt) {
     state.time += dt;
 
+    if (state.screen === 'cutscene') {
+      window.Cutscenes.update(dt);
+      const txt = window.Cutscenes.getCurrentText();
+      ui.cutsceneSubtitle.textContent = txt;
+      ui.cutsceneSubtitle.classList.toggle('hidden', !txt);
+      return;
+    }
+
     if (state.screen !== 'playing') return;
 
     window.WeaponSystem.update(state.arsenal, dt);
@@ -701,12 +840,18 @@
     if (state.screenShake > 0) state.screenShake = Math.max(0, state.screenShake - dt * 22);
     if (state.bannerTimer > 0) state.bannerTimer = Math.max(0, state.bannerTimer - dt);
 
-    // Aparición de zombies en oleadas normales e infinito
+    // Aparición de zombies en oleadas normales, historia e infinito
     if (!state.isBossWave && state.zombiesToSpawn > 0) {
       state.spawnTimer -= dt;
       if (state.spawnTimer <= 0) {
-        const level = getZombieLevelForWave(state.wave);
-        state.zombies.push(window.Entities.createZombie(level));
+        let level = getZombieLevelForWave(state.wave);
+        let laneX = undefined;
+        // En Modo Historia oleadas 1 y 2 (Tu Casa): entran por la puerta zombis nivel 1 y 2
+        if (state.mode === 'story' && state.wave <= 2) {
+          level = state.wave === 1 ? (Math.random() < 0.35 ? 2 : 1) : (Math.random() < 0.75 ? 2 : 1);
+          laneX = (Math.random() - 0.5) * 0.58;
+        }
+        state.zombies.push(window.Entities.createZombie(level, laneX));
         state.zombiesToSpawn--;
         state.spawnTimer = state.spawnInterval * (0.75 + Math.random() * 0.5);
       }
@@ -719,9 +864,10 @@
         dt,
         state.zombies.length,
         () => {
-          // Invocar zombie de nivel 5 desde los lados del Boss
+          // Invocar zombie desde los lados del Boss (máximo nivel 5)
           const lane = (Math.random() < 0.5 ? -1 : 1) * (0.28 + Math.random() * 0.45);
-          const z = window.Entities.createZombie(5, lane);
+          const lvl = state.boss.isStoryBoss ? (3 + Math.floor(Math.random() * 3)) : 5;
+          const z = window.Entities.createZombie(Math.min(5, lvl), lane);
           z.z = 0.24;
           state.zombies.push(z);
           window.Entities.spawnParticles(state.particles, state.boss.x + lane * 45, state.boss.y - 20, '#b85cff', 10, 0.9);
@@ -731,6 +877,16 @@
           const targetX = W * (0.25 + Math.random() * 0.5);
           const targetY = H - 24;
           state.orbs.push(window.Entities.createToxicOrb(state.boss.x, state.boss.y - 68, targetX, targetY));
+        },
+        (phaseDmg) => {
+          // ¡La roca cae sobre el Boss del Laboratorio!
+          state.screenShake = 12;
+          window.RetroAudio.playBossRoar();
+          window.Entities.spawnParticles(state.particles, state.boss.x, state.boss.y - 80, '#8d96ad', 28, 1.5);
+          window.Entities.spawnParticles(state.particles, state.boss.x, state.boss.y - 80, '#ffd93b', 18, 1.4);
+          window.Entities.addFloatingText(state.floatingTexts, state.boss.x, state.boss.y - 105, `¡ROCA! -${phaseDmg}`, '#ffd93b', 1.3);
+          ui.bossTitle.textContent = '💫 ¡EL BOSS ESTÁ MAREADO! ¡ACABA CON ÉL! 💫';
+          showBanner('¡BOSS MAREADO!', '¡AHORA TUS ARMAS LE HACEN DAÑO!', 2.6);
         }
       );
     }
@@ -782,6 +938,11 @@
 
   /* ---------- RENDER FRAME ---------- */
   function render() {
+    if (state.screen === 'cutscene') {
+      window.Cutscenes.render(ctx, W, H);
+      return;
+    }
+
     ctx.save();
     if (state.screenShake > 0.2 && state.screen === 'playing') {
       const sx = (Math.random() - 0.5) * state.screenShake;
@@ -789,8 +950,12 @@
       ctx.translate(sx, sy);
     }
 
-    // 1. Carretera nocturna con farolas parpadeando
-    window.Sprites.drawNightHighway(ctx, W, H, state.time);
+    // 1. Escenario (carretera nocturna o mapa del Modo Historia)
+    if (state.mode === 'story' && state.screen !== 'menu' && state.screen !== 'rules') {
+      window.StoryMaps.drawMap(ctx, state.currentMapId, W, H, state.time);
+    } else {
+      window.Sprites.drawNightHighway(ctx, W, H, state.time);
+    }
 
     // 2. Boss al fondo (si está activo)
     if (state.boss && !state.boss.dead) {
@@ -976,6 +1141,8 @@
   });
 
   /* ---------- BOTONES DE MENÚS ---------- */
+  document.getElementById('btn-story').addEventListener('click', () => startGame('story'));
+  document.getElementById('btn-skip-cutscene').addEventListener('click', () => window.Cutscenes.skip());
   document.getElementById('btn-play').addEventListener('click', () => startGame('normal'));
   document.getElementById('btn-infinite').addEventListener('click', () => startGame('infinite'));
   document.getElementById('btn-rules').addEventListener('click', () => setScreen('rules'));

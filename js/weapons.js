@@ -111,6 +111,16 @@ window.WeaponSystem = (function () {
     return switchWeapon(arsenal, order[nextIdx]);
   }
 
+  function unlockStoryWeapon(arsenal, id) {
+    const w = arsenal.weapons[id];
+    if (!w) return;
+    w.unlocked = true;
+    w.ammo = getEffectiveMag(arsenal, w);
+    arsenal.currentId = id;
+    arsenal.reloading = false;
+    arsenal.reloadTimer = 0;
+  }
+
   function setWave9Flamethrower(arsenal, enabled) {
     const f = arsenal.weapons.flamethrower;
     if (enabled) {
@@ -257,6 +267,7 @@ window.WeaponSystem = (function () {
     getEffectiveReload,
     switchWeapon,
     cycleWeapon,
+    unlockStoryWeapon,
     setWave9Flamethrower,
     startReload,
     update,

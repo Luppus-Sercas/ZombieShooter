@@ -53,11 +53,20 @@ window.Entities = (function () {
     z.scale = proj.scale;
   }
 
-  function createBoss(W, H) {
+  function createBoss(W, H, isStoryBoss) {
     const proj = window.Sprites.projectRoad(0.28, 0, W, H);
+    const maxHp = isStoryBoss ? 3600 : 6500;
     return {
-      hp: 6500,
-      maxHp: 6500,
+      hp: maxHp,
+      maxHp,
+      isStoryBoss: !!isStoryBoss,
+      stunned: false,
+      rockState: isStoryBoss ? 'hanging' : 'fallen', // 'hanging' | 'falling' | 'fallen'
+      ropeHp: 10,
+      ropeMaxHp: 10,
+      ropeHitFlash: 0,
+      rockY: 36,
+      ropeRect: { x: W / 2 - 16, y: 8, w: 32, h: 36 },
       x: W / 2,
       y: proj.y + 38,
       hitFlashTimer: 0,
@@ -70,11 +79,26 @@ window.Entities = (function () {
     };
   }
 
-  function updateBoss(boss, dt, activeZombiesCount, onSummonZombie, onLaunchOrb) {
+  function updateBoss(boss, dt, activeZombiesCount, onSummonZombie, onLaunchOrb, onRockImpact) {
     if (boss.hitFlashTimer > 0) boss.hitFlashTimer = Math.max(0, boss.hitFlashTimer - dt);
     if (boss.castAnimTimer > 0) boss.castAnimTimer = Math.max(0, boss.castAnimTimer - dt);
+    if (boss.ropeHitFlash > 0) boss.ropeHitFlash = Math.max(0, boss.ropeHitFlash - dt);
 
-    // Invocar zombies de nivel 5 periódicamente
+    // Caída de la roca sobre el Boss del Modo Historia
+    if (boss.isStoryBoss && boss.rockState === 'falling') {
+      boss.rockY += 300 * dt;
+      if (boss.rockY >= boss.y - 94) {
+        boss.rockState = 'fallen';
+        boss.stunned = true;
+        boss.hitFlashTimer = 0.25;
+        // Quita 1 fase entera (1/3 de la barra) al impactar
+        const phaseDmg = Math.round(boss.maxHp / 3);
+        boss.hp = Math.max(0, boss.hp - phaseDmg);
+        if (onRockImpact) onRockImpact(phaseDmg);
+      }
+    }
+
+    // Invocar zombies (en historia sigue invocando incluso mareado, nivel máx 5)
     boss.summonTimer -= dt;
     if (boss.summonTimer <= 0) {
       boss.summonTimer = 4.2;
@@ -87,7 +111,7 @@ window.Entities = (function () {
     // Lanzar bolas tóxicas lentas destructibles
     boss.orbTimer -= dt;
     if (boss.orbTimer <= 0) {
-      boss.orbTimer = 3.4;
+      boss.orbTimer = 3.5;
       boss.castAnimTimer = 0.55;
       onLaunchOrb();
     }
