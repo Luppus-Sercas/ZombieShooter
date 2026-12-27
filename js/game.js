@@ -1572,20 +1572,28 @@
     }
   }, { passive: false });
 
-  const SECRET_LEVEL_CODE = 'bhndawy';
+  const SECRET_OPEN_CODE = 'bhndawy';
+  const SECRET_CLOSE_CODE = 'close';
   let secretBuffer = '';
 
   window.addEventListener('keydown', (e) => {
     const key = e.key.toLowerCase();
     if (state.screen === 'menu' && key.length === 1 && key >= 'a' && key <= 'z') {
-      secretBuffer = (secretBuffer + key).slice(-SECRET_LEVEL_CODE.length);
-      if (secretBuffer === SECRET_LEVEL_CODE) {
+      secretBuffer = (secretBuffer + key).slice(-12);
+      const btn = document.getElementById('btn-story-levels');
+      if (secretBuffer.endsWith(SECRET_OPEN_CODE)) {
         secretBuffer = '';
-        const btn = document.getElementById('btn-story-levels');
         if (btn && btn.classList.contains('hidden')) {
           btn.classList.remove('hidden');
           window.RetroAudio.ensureContext();
           window.RetroAudio.playWaveClear();
+        }
+      } else if (secretBuffer.endsWith(SECRET_CLOSE_CODE)) {
+        secretBuffer = '';
+        if (btn && !btn.classList.contains('hidden')) {
+          btn.classList.add('hidden');
+          window.RetroAudio.ensureContext();
+          window.RetroAudio.playEmpty();
         }
       }
       return;
