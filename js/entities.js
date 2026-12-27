@@ -60,15 +60,21 @@ window.Entities = (function () {
       hp: maxHp,
       maxHp,
       isStoryBoss: !!isStoryBoss,
+      protectedPhase1: !!isStoryBoss,
       stunned: false,
       stunTimer: 0,
-      rockHits: 0,
+      steelPhase: false,
       rockState: isStoryBoss ? 'hanging' : 'fallen', // 'hanging' | 'falling' | 'fallen'
       ropeHp: 10,
       ropeMaxHp: 10,
       ropeHitFlash: 0,
       rockY: 36,
       ropeRect: { x: W / 2 - 16, y: 8, w: 32, h: 36 },
+      turrets: [
+        { side: -1, x: 28, y: 146, hits: 0, maxHits: 20, active: false, hitFlash: 0, rect: { x: 4, y: 118, w: 48, h: 52 } },
+        { side: 1, x: W - 28, y: 146, hits: 0, maxHits: 20, active: false, hitFlash: 0, rect: { x: W - 52, y: 118, w: 48, h: 52 } }
+      ],
+      burnTickTimer: 0,
       x: W / 2,
       y: proj.y + 38,
       hitFlashTimer: 0,
@@ -81,45 +87,64 @@ window.Entities = (function () {
     };
   }
 
-  function updateBoss(boss, dt, activeZombiesCount, onSummonZombie, onLaunchOrb, onRockImpact, onRecover) {
+  function updateBoss(boss, dt, activeZombiesCount, onSummonZombie, onLaunchOrb, onRockImpact, onRecover, onSteelBurnTick) {
     if (boss.hitFlashTimer > 0) boss.hitFlashTimer = Math.max(0, boss.hitFlashTimer - dt);
     if (boss.castAnimTimer > 0) boss.castAnimTimer = Math.max(0, boss.castAnimTimer - dt);
     if (boss.ropeHitFlash > 0) boss.ropeHitFlash = Math.max(0, boss.ropeHitFlash - dt);
 
-    // Caída de la roca sobre el Boss del Modo Historia
+    for (let i = 0; i < boss.turrets.length; i++) {
+      if (boss.turrets[i].hitFlash > 0) {
+        boss.turrets[i].hitFlash = Math.max(0, boss.turrets[i].hitFlash - dt);
+      }
+    }
+
+    // Caída de la roca (solo sale UNA vez en la Fase 1)
     if (boss.isStoryBoss && boss.rockState === 'falling') {
       boss.rockY += 300 * dt;
       if (boss.rockY >= boss.y - 94) {
         boss.rockState = 'fallen';
+        boss.protectedPhase1 = false;
         boss.stunned = true;
-        boss.stunTimer = 5.0; // Solo se marea 5 segundos
-        boss.rockHits++;
+        boss.stunTimer = 2.0; // Solo 2 segundos mareado
         boss.hitFlashTimer = 0.25;
-        // La 1ª roca quita 1 fase entera (1/3); las siguientes hacen gran impacto
-        const impactDmg = boss.rockHits === 1 ? Math.round(boss.maxHp / 3) : 500;
+        const impactDmg = Math.round(boss.maxHp / 3);
         boss.hp = Math.max(0, boss.hp - impactDmg);
         if (onRockImpact) onRockImpact(impactDmg);
       }
     }
 
-    // Temporizador de 5 segundos de mareo del Boss del Modo Historia
+    // Temporizador de 2 segundos de mareo -> luego vuelve a ser normal sin roca ni protección
     if (boss.isStoryBoss && boss.stunned && !boss.dead) {
       boss.stunTimer -= dt;
       if (boss.stunTimer <= 0) {
         boss.stunned = false;
         boss.stunTimer = 0;
-        boss.rockState = 'hanging';
-        boss.ropeHp = boss.ropeMaxHp;
-        boss.rockY = 36;
         if (onRecover) onRecover();
       }
     }
 
-    // Invocar más zombies (más rápido y hasta 8 activos a la vez)
+    // Fase 3 (Acero): las torretas activas queman al Boss metálico hasta morir
+    if (boss.isStoryBoss && boss.steelPhase && !boss.dead) {
+      const activeTurrets = boss.turrets.filter((t) => t.active).length;
+      if (activeTurrets > 0) {
+        const burnDps = activeTurrets === 2 ? 270 : 125;
+        boss.hp = Math.max(0, boss.hp - burnDps * dt);
+        boss.burnTickTimer -= dt;
+        if (boss.burnTickTimer <= 0) {
+          boss.burnTickTimer = 0.16;
+          boss.hitFlashTimer = 0.05;
+          if (onSteelBurnTick) onSteelBurnTick(activeTurrets);
+        }
+      }
+    }
+
+    // Invocar zombies (en fase de acero invoca MUCHOS MÁS zombies!)
     boss.summonTimer -= dt;
     if (boss.summonTimer <= 0) {
-      boss.summonTimer = 2.6;
-      if (activeZombiesCount < 8) {
+      const isSteel = boss.isStoryBoss && boss.steelPhase;
+      boss.summonTimer = isSteel ? 1.05 : 2.6;
+      const maxZombies = isSteel ? 14 : 8;
+      if (activeZombiesCount < maxZombies) {
         boss.castAnimTimer = 0.65;
         onSummonZombie();
       }

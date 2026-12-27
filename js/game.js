@@ -736,6 +736,23 @@
     updateHUD();
   }
 
+  function checkStoryBossSteelPhase(boss) {
+    if (!boss || !boss.isStoryBoss || boss.steelPhase || boss.dead) return;
+    const lastPhaseThreshold = Math.round(boss.maxHp / 3);
+    if (boss.hp <= lastPhaseThreshold) {
+      boss.steelPhase = true;
+      boss.stunned = false;
+      boss.stunTimer = 0;
+      // Tu lanzallamas se rompe!
+      window.WeaponSystem.setWave9Flamethrower(state.arsenal, false);
+      window.RetroAudio.playBossRoar();
+      state.screenShake = 10;
+      ui.bossTitle.textContent = '⚙️ ¡BOSS DE ACERO! DISPARA 20 VECES A CADA TORRETA 🔥';
+      showBanner('⚙️ ¡FASE FINAL DE ACERO!', '¡TU LANZALLAMAS SE ROMPIÓ! ACTIVA LAS 2 TORRETAS (20 TIROS)', 3.6);
+      updateHUD();
+    }
+  }
+
   function resolvePelletHit(px, py, baseDamage) {
     // 1. Botiquines en la carretera
     for (let i = 0; i < state.medkits.length; i++) {
@@ -815,11 +832,30 @@
       }
     }
 
-    // 4. Boss final (y cuerda de la roca en Modo Historia)
+    // 4. Boss final (cuerda en Fase 1, torretas en Fase 3 de acero)
     if (state.boss && !state.boss.dead) {
       const boss = state.boss;
 
-      // Comprobar impacto en la cuerda de la roca (10 disparos para romperla)
+      // Comprobar impacto en las 2 torretas lanzallamas (Fase 3 de acero: 20 disparos cada una)
+      if (boss.isStoryBoss && boss.steelPhase && boss.turrets) {
+        for (let i = 0; i < boss.turrets.length; i++) {
+          const t = boss.turrets[i];
+          if (!t.active && window.Entities.pointInRect(px, py, t.rect)) {
+            t.hits = Math.min(t.maxHits, t.hits + 1);
+            t.hitFlash = 0.08;
+            window.Entities.spawnParticles(state.particles, px, py, '#ffd93b', 6, 0.85);
+            if (t.hits >= t.maxHits) {
+              t.active = true;
+              window.RetroAudio.playMedkit();
+              window.Entities.spawnParticles(state.particles, t.x, t.y, '#ff6a1a', 18, 1.3);
+              window.Entities.addFloatingText(state.floatingTexts, t.x, t.y - 24, '🔥 ¡TORRETA ACTIVA!', '#ff9d1c', 1.1);
+            }
+            return { hit: true, headshot: false };
+          }
+        }
+      }
+
+      // Comprobar impacto en la cuerda de la roca (10 disparos para romperla, solo Fase 1)
       if (boss.isStoryBoss && boss.rockState === 'hanging' && window.Entities.pointInRect(px, py, boss.ropeRect)) {
         boss.ropeHp = Math.max(0, boss.ropeHp - 1);
         boss.ropeHitFlash = 0.1;
@@ -837,11 +873,18 @@
       const isBody = !isHead && window.Entities.pointInRect(px, py, boss.bodyRect);
 
       if (isHead || isBody) {
-        // En Modo Historia, tus armas no le hacen daño hasta que caiga la roca y lo maree
-        if (boss.isStoryBoss && !boss.stunned) {
+        // Fase 1: protegido hasta que caiga la roca
+        if (boss.isStoryBoss && boss.protectedPhase1) {
           window.RetroAudio.playEmpty();
           window.Entities.spawnParticles(state.particles, px, py, '#75dcff', 6, 0.8);
           window.Entities.addFloatingText(state.floatingTexts, px, py - 8, '¡DISPARA A LA CUERDA!', '#75dcff', 0.95);
+          return { hit: true, headshot: false };
+        }
+        // Fase 3: BOSS DE ACERO, inmune a disparos (solo las torretas lo queman)
+        if (boss.isStoryBoss && boss.steelPhase) {
+          window.RetroAudio.playEmpty();
+          window.Entities.spawnParticles(state.particles, px, py, '#d2deed', 6, 0.9);
+          window.Entities.addFloatingText(state.floatingTexts, px, py - 8, '¡ACERO! ¡ACTIVA TORRETAS!', '#ffd93b', 0.95);
           return { hit: true, headshot: false };
         }
 
@@ -864,6 +907,8 @@
         } else {
           window.Entities.addFloatingText(state.floatingTexts, px, py - 6, `-${dmg}`, '#e7b5ff', 0.95);
         }
+
+        checkStoryBossSteelPhase(boss);
 
         if (boss.hp <= 0) {
           boss.dead = true;
@@ -975,10 +1020,13 @@
         }
       } else if (circleIntersectsRect(cx, cy, radius, boss.bodyRect) || circleIntersectsRect(cx, cy, radius, boss.headRect)) {
         anyHit = true;
-        if (boss.isStoryBoss && !boss.stunned) {
+        if (boss.isStoryBoss && boss.protectedPhase1) {
           if (Math.random() < 0.25) {
             window.Entities.addFloatingText(state.floatingTexts, boss.x, boss.y - 75, '¡QUEMA LA CUERDA!', '#75dcff', 0.9);
           }
+          return anyHit;
+        }
+        if (boss.isStoryBoss && boss.steelPhase) {
           return anyHit;
         }
         boss.hp = Math.max(0, boss.hp - dmg);
@@ -990,6 +1038,8 @@
         if (Math.random() < 0.35) {
           window.Entities.addFloatingText(state.floatingTexts, boss.x + (Math.random() - 0.5) * 26, boss.y - 75, `-${dmg}`, '#ffb82e', 0.9);
         }
+
+        checkStoryBossSteelPhase(boss);
 
         if (boss.hp <= 0) {
           boss.dead = true;
@@ -1041,12 +1091,23 @@
 
     if (state.isBossWave && state.boss) {
       ui.waveLabel.textContent = state.mode === 'story' ? 'HISTORIA · OLEADA 10/10' : 'BATALLA FINAL';
-      ui.waveSub.textContent = state.mode === 'story'
-        ? `📍 LABORATORIO · ${state.boss.stunned ? `💫 MAREADO ${state.boss.stunTimer.toFixed(1)}s` : `CUERDA: ${state.boss.ropeHp}/${state.boss.ropeMaxHp}`}`
-        : `ZOMBIES NIVEL 5 ACTIVOS: ${state.zombies.length}`;
+      if (state.mode === 'story') {
+        const b = state.boss;
+        let phaseStatus = `ZOMBIES: ${state.zombies.length}`;
+        if (b.protectedPhase1) phaseStatus = `CUERDA: ${b.ropeHp}/${b.ropeMaxHp}`;
+        else if (b.stunned) phaseStatus = `💫 MAREADO ${b.stunTimer.toFixed(1)}s`;
+        else if (b.steelPhase) {
+          const t1 = b.turrets[0].active ? '🔥' : `${b.turrets[0].hits}/20`;
+          const t2 = b.turrets[1].active ? '🔥' : `${b.turrets[1].hits}/20`;
+          phaseStatus = `⚙️ ACERO · TORRETAS [${t1}] [${t2}]`;
+        }
+        ui.waveSub.textContent = `📍 LABORATORIO · ${phaseStatus}`;
+      } else {
+        ui.waveSub.textContent = `ZOMBIES NIVEL 5 ACTIVOS: ${state.zombies.length}`;
+      }
       const bossPct = Math.max(0, (state.boss.hp / state.boss.maxHp) * 100);
       ui.bossHpFill.style.width = `${bossPct}%`;
-      ui.bossHpText.textContent = `${state.boss.hp} / ${state.boss.maxHp}`;
+      ui.bossHpText.textContent = `${Math.ceil(state.boss.hp)} / ${state.boss.maxHp}`;
     } else {
       const level = getZombieLevelForWave(state.wave);
       const remaining = state.zombiesToSpawn + state.zombies.length;
@@ -1230,14 +1291,26 @@
             triggerVictory();
             return;
           }
-          ui.bossTitle.textContent = '💫 ¡MAREADO 5s! ¡DISPARA CON TODO! 💫';
-          showBanner('¡BOSS MAREADO 5s!', '¡APROVECHA AHORA PARA HACERLE DAÑO!', 2.2);
+          ui.bossTitle.textContent = '💫 ¡MAREADO 2s! ¡DISPARA CON TODO! 💫';
+          showBanner('¡BOSS MAREADO 2s!', '¡YA NO TIENE PROTECCIÓN! ¡ATACA!', 2.0);
         },
         () => {
-          // El Boss se recupera tras 5 segundos: vuelve a colgar otra roca
-          window.RetroAudio.playBossRoar();
-          ui.bossTitle.textContent = '🧪 JEFE DEL LABORATORIO · ¡DISPARA A LA CUERDA! 🧪';
-          showBanner('¡SE HA RECUPERADO!', '¡DISPARA 10 VECES A LA NUEVA CUERDA!', 2.2);
+          // Tras 2 segundos de mareo vuelve a ser normal sin roca ni protección
+          ui.bossTitle.textContent = '🧪 JEFE DEL LABORATORIO · ¡FASE 2: ATACA CON TODO! 🧪';
+        },
+        (activeTurrets) => {
+          // Quemadura continua de las torretas al Boss de acero
+          window.RetroAudio.playShoot('flamethrower');
+          window.Entities.spawnParticles(state.particles, state.boss.x + (Math.random() - 0.5) * 44, state.boss.y - 45, '#ff6a1a', 6 * activeTurrets, 1.0);
+          if (state.boss.hp <= 0) {
+            state.boss.dead = true;
+            state.score += 2500;
+            state.zombies = [];
+            state.orbs = [];
+            window.Entities.spawnParticles(state.particles, state.boss.x, state.boss.y - 50, '#ff7b1c', 40, 1.9);
+            window.Entities.spawnParticles(state.particles, state.boss.x, state.boss.y - 50, '#ffd93b', 30, 1.7);
+            triggerVictory();
+          }
         }
       );
     }

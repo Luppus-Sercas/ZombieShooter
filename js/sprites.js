@@ -382,10 +382,14 @@ window.Sprites = (function () {
     const breathe = Math.floor(Math.sin(time * 3.2) * 3);
     const hitFlash = boss.hitFlashTimer > 0;
     const isCasting = boss.castAnimTimer > 0;
+    const isSteel = boss.isStoryBoss && boss.steelPhase;
+    const isBurningSteel = isSteel && boss.turrets && boss.turrets.some((t) => t.active);
 
     // Aura oscura pulsante detrás del Boss
     const auraR = 48 + Math.floor(Math.sin(time * 5) * 5);
-    ctx.fillStyle = isCasting ? 'rgba(195, 65, 255, 0.28)' : 'rgba(110, 28, 165, 0.18)';
+    ctx.fillStyle = isBurningSteel
+      ? 'rgba(255, 95, 25, 0.34)'
+      : (isSteel ? 'rgba(180, 210, 240, 0.24)' : (isCasting ? 'rgba(195, 65, 255, 0.28)' : 'rgba(110, 28, 165, 0.18)'));
     ctx.fillRect(cx - auraR, baseY - 102 + breathe, auraR * 2, 96);
 
     // Sombra gigante en la carretera
@@ -393,32 +397,37 @@ window.Sprites = (function () {
     ctx.fillRect(cx - 42, baseY - 4, 84, 10);
 
     // Piernas robustas
-    ctx.fillStyle = hitFlash ? '#fff' : '#261838';
+    ctx.fillStyle = hitFlash ? '#fff' : (isSteel ? '#626d7d' : '#261838');
     ctx.fillRect(cx - 26, baseY - 30, 18, 30);
     ctx.fillRect(cx + 8, baseY - 30, 18, 30);
 
     // Torso colosal blindado
     const torsoX = cx - 34;
     const torsoY = baseY - 76 + breathe;
-    ctx.fillStyle = hitFlash ? '#fff' : '#3a2257';
+    ctx.fillStyle = hitFlash ? '#fff' : (isBurningSteel ? '#c96238' : (isSteel ? '#8e9bad' : '#3a2257'));
     ctx.fillRect(torsoX, torsoY, 68, 48);
 
     if (!hitFlash) {
+      // Reflejo metálico si está en fase de acero
+      if (isSteel) {
+        ctx.fillStyle = isBurningSteel ? '#ff9d42' : '#d2deed';
+        ctx.fillRect(torsoX + 4, torsoY + 4, 10, 40);
+      }
       // Costillas / núcleo tóxico en el pecho
       ctx.fillStyle = '#1b0f29';
       ctx.fillRect(cx - 16, torsoY + 10, 32, 26);
-      ctx.fillStyle = isCasting ? '#ff5ef7' : '#39ff74';
+      ctx.fillStyle = isBurningSteel ? '#ff511c' : (isCasting ? '#ff5ef7' : '#39ff74');
       ctx.fillRect(cx - 10, torsoY + 14, 20, 16);
       ctx.fillStyle = '#d4ffde';
       ctx.fillRect(cx - 4, torsoY + 18, 8, 8);
       // Hombreras con pinchos
-      ctx.fillStyle = '#5c3c82';
+      ctx.fillStyle = isSteel ? '#b3c0d1' : '#5c3c82';
       ctx.fillRect(torsoX - 10, torsoY - 4, 18, 16);
       ctx.fillRect(torsoX + 60, torsoY - 4, 18, 16);
     }
 
     // Brazos (se levantan cuando invoca zombies o lanza bola tóxica)
-    ctx.fillStyle = hitFlash ? '#fff' : '#6c439e';
+    ctx.fillStyle = hitFlash ? '#fff' : (isSteel ? '#7f8c9e' : '#6c439e');
     if (isCasting) {
       ctx.fillRect(torsoX - 18, torsoY - 26, 14, 38);
       ctx.fillRect(torsoX + 72, torsoY - 26, 14, 38);
@@ -437,7 +446,7 @@ window.Sprites = (function () {
     const headW = 36;
     const headH = 30;
 
-    ctx.fillStyle = hitFlash ? '#fff' : '#7b4fb0';
+    ctx.fillStyle = hitFlash ? '#fff' : (isBurningSteel ? '#d96e3b' : (isSteel ? '#a6b3c4' : '#7b4fb0'));
     ctx.fillRect(headX, headY, headW, headH);
 
     if (!hitFlash) {
@@ -461,15 +470,16 @@ window.Sprites = (function () {
     boss.headRect = { x: headX - 4, y: headY - 6, w: headW + 8, h: headH + 6 };
     boss.bodyRect = { x: torsoX - 14, y: torsoY, w: 96, h: baseY - torsoY };
 
-    // Elementos exclusivos del Boss del Modo Historia (escudo invulnerable, cuerda + roca, estrellas de mareo)
+    // Elementos exclusivos del Boss del Modo Historia (escudo fase 1, estrellas de mareo, cuerda+roca, torretas fase 3)
     if (boss.isStoryBoss) {
-      if (!boss.stunned) {
-        // Escudo brillante indicando que tus balas no le hacen daño todavía
+      if (boss.protectedPhase1) {
+        // Escudo brillante indicando que tus balas no le hacen daño en Fase 1
         ctx.strokeStyle = 'rgba(90, 215, 255, 0.55)';
         ctx.lineWidth = 2;
         ctx.strokeRect(torsoX - 16, headY - 10, 100, baseY - headY + 12);
-      } else {
-        // Estrellas amarillas girando sobre su cabeza (MAREADO)
+      }
+      if (boss.stunned) {
+        // Estrellas amarillas girando sobre su cabeza (MAREADO 2s)
         for (let i = 0; i < 3; i++) {
           const ang = time * 5.2 + (i * Math.PI * 2) / 3;
           const sx = Math.floor(cx + Math.cos(ang) * 24);
@@ -478,6 +488,13 @@ window.Sprites = (function () {
           ctx.fillRect(sx - 2, sy - 2, 5, 5);
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(sx - 1, sy - 1, 2, 2);
+        }
+      }
+
+      // Fase 3 (Acero): dibujar las 2 torretas lanzallamas en los bordes izquierdo y derecho
+      if (boss.steelPhase && boss.turrets) {
+        for (let i = 0; i < boss.turrets.length; i++) {
+          drawBossTurret(ctx, boss.turrets[i], cx, torsoY + 22, time);
         }
       }
 
@@ -515,6 +532,55 @@ window.Sprites = (function () {
       } else if (boss.rockState === 'falling') {
         drawHangingRock(ctx, cx, Math.floor(boss.rockY));
       }
+    }
+  }
+
+  function drawBossTurret(ctx, t, targetX, targetY, time) {
+    const tx = Math.floor(t.x);
+    const ty = Math.floor(t.y);
+    const dir = -t.side; // apunta hacia el centro (Boss)
+    const flash = t.hitFlash > 0;
+
+    // Base metálica en el borde
+    ctx.fillStyle = flash ? '#ffffff' : '#2c3547';
+    ctx.fillRect(tx - 16, ty - 14, 32, 34);
+    ctx.fillStyle = flash ? '#ffffff' : (t.active ? '#ff6a1a' : '#586785');
+    ctx.fillRect(tx - 12, ty - 10, 24, 18);
+
+    // Cañón lanzallamas apuntando al Boss
+    const barrelX = dir > 0 ? tx + 8 : tx - 26;
+    ctx.fillStyle = flash ? '#ffffff' : '#1b202e';
+    ctx.fillRect(barrelX, ty - 6, 18, 10);
+    ctx.fillStyle = t.active ? '#ff9d1c' : '#4ad8ff';
+    ctx.fillRect(dir > 0 ? barrelX + 14 : barrelX, ty - 4, 4, 6);
+
+    // Chorro continuo de fuego directo al Boss cuando la torreta está activa
+    if (t.active) {
+      const startX = dir > 0 ? barrelX + 18 : barrelX;
+      const startY = ty - 1;
+      const colors = ['#fff59d', '#ffb82e', '#ff621a', '#e02819'];
+      for (let i = 1; i <= 14; i++) {
+        const p = i / 14;
+        const jx = Math.sin(time * 28 + i * 2.1 + t.side) * 6;
+        const jy = Math.cos(time * 24 + i * 2.6) * 8;
+        const fx = Math.floor(startX + (targetX - startX) * p + jx);
+        const fy = Math.floor(startY + (targetY - startY) * p + jy);
+        const sz = Math.floor(7 + p * 16);
+        ctx.fillStyle = colors[Math.min(colors.length - 1, Math.floor(p * colors.length))];
+        ctx.fillRect(fx - Math.floor(sz / 2), fy - Math.floor(sz / 2), sz, sz);
+      }
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 6px "Press Start 2P", monospace';
+      ctx.fillStyle = '#ff9d1c';
+      ctx.fillText('🔥 ACTIVA', tx, ty - 20);
+    } else {
+      // Contador de disparos necesarios (0/20 -> 20/20)
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 6px "Press Start 2P", monospace';
+      ctx.fillStyle = '#000000';
+      ctx.fillText(`${t.hits}/${t.maxHits}`, tx + 1, ty - 19);
+      ctx.fillStyle = '#ffd93b';
+      ctx.fillText(`${t.hits}/${t.maxHits}`, tx, ty - 20);
     }
   }
 
