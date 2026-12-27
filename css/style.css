@@ -187,18 +187,21 @@ html, body {
 }
 
 .boss-hud {
-  width: 68%;
-  margin: 6px auto auto auto;
-  background: rgba(20, 8, 28, 0.88);
+  position: absolute;
+  left: 14px;
+  bottom: clamp(50px, 6.2vw, 66px);
+  width: min(380px, 41%);
+  background: rgba(20, 8, 28, 0.9);
   border: 2px solid #b545f5;
   padding: 6px 10px;
-  text-align: center;
+  text-align: left;
 }
 
 .boss-title {
-  font-size: clamp(8px, 0.95vw, 12px);
+  font-size: clamp(7px, 0.76vw, 10px);
   color: #f09dff;
   margin-bottom: 5px;
+  line-height: 1.35;
 }
 
 .boss-phase-lines {
