@@ -202,13 +202,17 @@ html, body {
 }
 
 .reload-banner {
-  align-self: center;
-  margin-bottom: 8px;
-  padding: 7px 14px;
+  position: absolute;
+  top: clamp(60px, 7.5vw, 76px);
+  left: 14px;
+  max-width: min(360px, 44%);
+  padding: 6px 10px;
   background: rgba(160, 18, 30, 0.92);
   border: 2px solid #ff9ba3;
   color: #fff;
-  font-size: clamp(8px, 0.95vw, 12px);
+  font-size: clamp(7px, 0.78vw, 10px);
+  line-height: 1.45;
+  text-align: left;
   animation: pulseWarn 0.65s infinite alternate;
 }
 

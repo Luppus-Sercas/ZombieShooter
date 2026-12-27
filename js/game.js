@@ -305,11 +305,10 @@
 
     if (arsenal.reloading || arsenal.fireCooldown > 0) return;
 
-    // Sin balas: clic seco + aviso de recarga manual obligatoria
+    // Sin balas: clic seco + aviso de recarga en la esquina superior izquierda
     if (w.ammo <= 0) {
       arsenal.fireCooldown = 0.25;
       window.RetroAudio.playEmpty();
-      window.Entities.addFloatingText(state.floatingTexts, state.mouseX, state.mouseY - 10, '¡RECARGA! [R]', '#ff5b69', 1);
       updateHUD();
       return;
     }
