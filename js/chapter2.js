@@ -1228,10 +1228,6 @@ window.Chapter2 = (function () {
       }
     }
 
-    if (upgradeNote && st.bannerSub) {
-      st.bannerSub = `${st.bannerSub} · ${upgradeNote}`;
-    }
-
     if (callbacks && callbacks.onUpdateHUD) callbacks.onUpdateHUD();
   }
 
