@@ -651,9 +651,9 @@ window.Chapter2 = (function () {
       let reflectedAny = false;
       for (let i = 0; i < b.mirrorShots.length; i++) {
         const ms = b.mirrorShots[i];
-        if (ms.reflected || ms.dead) continue;
-        // La bala está dentro del círculo de timing cuando progress está en [0.62 .. 0.96]
-        if (ms.progress >= 0.60 && ms.progress <= 0.97) {
+        if (ms.reflected || ms.dead || ms.locked) continue;
+        const dist = Math.hypot(ms.x - ms.targetX, ms.y - ms.targetY);
+        if (dist <= ms.circleR) {
           ms.reflected = true;
           reflectedAny = true;
           window.RetroAudio.playHeadshot();
@@ -686,6 +686,20 @@ window.Chapter2 = (function () {
         }
       }
       if (!reflectedAny) {
+        // Fallo fuera del círculo: la bala más cercana queda bloqueada (no se puede reflejar y hará mucho daño)
+        let targetShot = null;
+        let bestProg = -1;
+        for (let i = 0; i < b.mirrorShots.length; i++) {
+          const ms = b.mirrorShots[i];
+          if (!ms.reflected && !ms.dead && !ms.locked && ms.progress > bestProg) {
+            bestProg = ms.progress;
+            targetShot = ms;
+          }
+        }
+        if (targetShot) {
+          targetShot.locked = true;
+          window.Entities.addFloatingText(st.floatingTexts, targetShot.targetX, targetShot.targetY - 14, '✗ ¡FALLO!', '#ff3b4a', 1.05);
+        }
         window.RetroAudio.playEmpty();
       }
       return;
@@ -1038,7 +1052,8 @@ window.Chapter2 = (function () {
                 targetX: W / 2 + (u.x - W / 2) * 0.45, targetY: 196,
                 x: u.x, y: u.y + 8,
                 progress: 0, duration: 1.85,
-                sourceUfo: u, fromBoss: false, reflected: false, dead: false
+                circleR: 14,
+                sourceUfo: u, fromBoss: false, reflected: false, locked: false, dead: false
               });
             }
           }
@@ -1060,7 +1075,8 @@ window.Chapter2 = (function () {
               targetX: W / 2, targetY: 196,
               x: W / 2, y: 120,
               progress: 0, duration: 1.9,
-              sourceUfo: null, fromBoss: true, reflected: false, dead: false
+              circleR: 10,
+              sourceUfo: null, fromBoss: true, reflected: false, locked: false, dead: false
             });
           }
         }
@@ -1079,7 +1095,10 @@ window.Chapter2 = (function () {
             ms.y = ms.startY + (ms.targetY - ms.startY) * ms.progress;
             if (ms.progress >= 1) {
               ms.dead = true;
-              damagePlayer(ms.fromBoss ? 14 : 9);
+              const dmg = ms.locked
+                ? (ms.fromBoss ? 32 : 22)
+                : (ms.fromBoss ? 14 : 9);
+              damagePlayer(dmg);
               if (!st.active) return;
             }
           }
@@ -1104,11 +1123,15 @@ window.Chapter2 = (function () {
           }
         } else {
           if (b.brainFlash > 0) b.brainFlash -= dt;
-          // Zombis apareciendo constantemente dentro de su cabeza
+          // Zombis más rápidos saliendo desde los lados dentro de su cabeza
           st.spawnTimer -= dt;
-          if (st.spawnTimer <= 0 && st.enemies.length < 7) {
-            st.enemies.push(createGroundEnemy(18));
-            st.spawnTimer = 1.75;
+          if (st.spawnTimer <= 0 && st.enemies.length < 8) {
+            const z = createGroundEnemy(18);
+            z.z = 0.24;
+            z.laneX = (Math.random() < 0.5 ? -1 : 1) * (0.72 + Math.random() * 0.24);
+            z.speed = 0.165 + Math.random() * 0.05;
+            st.enemies.push(z);
+            st.spawnTimer = 1.45;
           }
         }
       }
@@ -1381,13 +1404,15 @@ window.Chapter2 = (function () {
             if (!u.dead) drawUfoEnemy(ctx, { x: u.x, y: u.y, scale: 0.78, hp: 1, maxHp: 1, isElite: true, hitFlash: 0 });
           }
           for (const ms of b.mirrorShots) {
-            // Círculo objetivo de timing
-            ctx.strokeStyle = (ms.progress >= 0.60 && ms.progress <= 0.97) ? '#39ff74' : '#ffd93b';
-            ctx.lineWidth = 3;
-            ctx.beginPath(); ctx.arc(ms.targetX, ms.targetY, 22, 0, Math.PI * 2); ctx.stroke();
+            const r = ms.circleR || 14;
+            const inCircle = Math.hypot(ms.x - ms.targetX, ms.y - ms.targetY) <= r;
+            // Círculo objetivo de timing (rojo si ya fallaste y quedó bloqueada)
+            ctx.strokeStyle = ms.locked ? '#ff293b' : (inCircle ? '#39ff74' : '#ffd93b');
+            ctx.lineWidth = ms.fromBoss ? 2 : 3;
+            ctx.beginPath(); ctx.arc(ms.targetX, ms.targetY, r, 0, Math.PI * 2); ctx.stroke();
             // Bala viajando hacia el círculo
-            ctx.fillStyle = ms.reflected ? '#a8f4ff' : (ms.fromBoss ? '#ff293b' : '#ff9d1c');
-            ctx.beginPath(); ctx.arc(ms.x, ms.y, ms.fromBoss ? 9 : 6, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = ms.reflected ? '#a8f4ff' : (ms.locked ? '#ff1c2e' : (ms.fromBoss ? '#ff293b' : '#ff9d1c'));
+            ctx.beginPath(); ctx.arc(ms.x, ms.y, ms.fromBoss ? 7 : 5, 0, Math.PI * 2); ctx.fill();
           }
         }
       } else if (b.phase === 3 && b.p3Sub === 'brain') {
