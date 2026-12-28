@@ -264,7 +264,7 @@
 
   function buildMapSelector() {
     const maps = [
-      { id: 'highway', title: '🛣 CARRETERA NOCTURNA', desc: 'Mapa clásico · ¡Farolas rompibles!', cls: 'sniper-level' },
+      { id: 'highway', title: '🛣 CARRETERA NOCTURNA', desc: 'Mapa clásico nocturno', cls: 'sniper-level' },
       { id: 'house', title: '🏠 TU CASA', desc: 'Salón nocturno con puerta abierta' },
       { id: 'ruined_street', title: '🧱 CALLE EN RUINAS', desc: 'Edificios destruidos y pared rota' },
       { id: 'night_park', title: '🌲 PARQUE NOCTURNO', desc: 'Sendero oscuro entre árboles' },
