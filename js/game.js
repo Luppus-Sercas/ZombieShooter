@@ -451,7 +451,7 @@
       ui.waveSub.textContent = `CENTRAL MARTE: ${s.marsCentral.hitsLeft}/100 TIROS`;
     } else if (s.boss20) {
       ui.waveLabel.textContent = 'CAP. 2 · OLEADA 20 / 20';
-      if (s.boss20.phase === 1) ui.waveSub.textContent = 'FASE 1 · DISPARA 5 VECES A CADA OJO ROJO';
+      if (s.boss20.phase === 1) ui.waveSub.textContent = 'FASE 1 · DISPARA 20 VECES A CADA OJO ROJO';
       else if (s.boss20.phase === 2) ui.waveSub.textContent = s.boss20.p2Sub === 'ufos' ? `FASE 2 · ESPEJO · OVNIS: ${s.boss20.p2UfosRemaining}/15` : `FASE 2 · REFLEJA BALAS BOSS: ${s.boss20.p2BossHitsLeft}`;
       else ui.waveSub.textContent = s.boss20.p3Sub === 'ufos' ? 'FASE 3 · MATA OVNIS EN LA CABEZA' : `FASE 3 · CEREBRO: ${s.boss20.brainHp}/50`;
     } else {

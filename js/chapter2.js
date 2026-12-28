@@ -389,8 +389,8 @@ window.Chapter2 = (function () {
         maxHearts: 3,
         phase: 1, // 1: 2 ojos rojos (5 tiros c/u) | 2: Espejo reflector | 3a: OVNIs cabeza | 3b: Cerebro (50 tiros)
         eyes: [
-          { x: W / 2 - 28, y: 106, hp: 5, maxHp: 5, hitFlash: 0, rect: { x: W / 2 - 44, y: 90, w: 32, h: 28 } },
-          { x: W / 2 + 28, y: 106, hp: 5, maxHp: 5, hitFlash: 0, rect: { x: W / 2 + 12, y: 90, w: 32, h: 28 } }
+          { x: W / 2 - 28, y: 106, hp: 20, maxHp: 20, hitFlash: 0, rect: { x: W / 2 - 44, y: 90, w: 32, h: 28 } },
+          { x: W / 2 + 28, y: 106, hp: 20, maxHp: 20, hitFlash: 0, rect: { x: W / 2 + 12, y: 90, w: 32, h: 28 } }
         ],
         bossShootTimer: 2.2,
         // Fase 2 (Espejo reflector): 15 OVNIs en 5 tandas de 3 -> luego 3 balas del Boss (4s cd)
@@ -414,7 +414,7 @@ window.Chapter2 = (function () {
           { x: W - 34, y: 148, side: 1, timer: 2.6 }
         ]
       };
-      setBanner('☠️ PLANETTA ZOMBI (3 ❤️)', 'FASE 1: DISPARA 5 VECES A CADA OJO ROJO', 3.2);
+      setBanner('☠️ PLANETTA ZOMBI (3 ❤️)', 'FASE 1: DISPARA 20 VECES A CADA OJO ROJO', 3.2);
     }
 
     if (upgradeNote && st.bannerSub) {
@@ -1413,7 +1413,7 @@ window.Chapter2 = (function () {
             ctx.fillStyle = '#ffd93b';
             ctx.font = 'bold 6px "Press Start 2P", monospace';
             ctx.textAlign = 'center';
-            ctx.fillText(`${eye.hp}/5`, eye.x, eye.y - 13);
+            ctx.fillText(`${eye.hp}/${eye.maxHp}`, eye.x, eye.y - 13);
           }
         }
         // Boca
