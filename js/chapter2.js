@@ -50,6 +50,9 @@ window.Chapter2 = (function () {
     headshots: 0,
     mapId: 'space_moon_far',
     weaponId: 'ship_gun',
+    damageMult: 1,
+    magMult: 1,
+    reloadMult: 1,
     ammo: 22,
     maxAmmo: 22,
     fireCooldown: 0,
@@ -115,11 +118,40 @@ window.Chapter2 = (function () {
     st.bannerTimer = dur || 2.5;
   }
 
+  function applyCh2WaveUpgrade(completedWave) {
+    if ([1, 2, 7, 8, 13, 14, 19].includes(completedWave)) {
+      st.damageMult = +(st.damageMult + 0.15).toFixed(2);
+      return '⭐ +15% DAÑO';
+    }
+    if ([3, 4, 9, 10, 15, 16].includes(completedWave)) {
+      st.magMult = +(st.magMult + 0.25).toFixed(2);
+      return '🔋 +25% BALAS';
+    }
+    if ([5, 6, 11, 12, 17, 18].includes(completedWave)) {
+      st.reloadMult = +(st.reloadMult * 0.88).toFixed(2);
+      return '⚡ RECARGA RÁPIDA';
+    }
+    return '';
+  }
+
+  function getEffectiveDamage(w) {
+    return Math.max(1, Math.round(w.damage * st.damageMult));
+  }
+
+  function getEffectiveMag(w) {
+    if (w.id === 'laser_sniper' || w.id === 'mirror') return w.magSize;
+    return Math.max(w.magSize, Math.round(w.magSize * st.magMult));
+  }
+
+  function getEffectiveReload(w) {
+    return Math.max(0.32, w.reloadTime * st.reloadMult);
+  }
+
   function equipWeapon(id) {
     const w = CH2_WEAPONS[id] || CH2_WEAPONS.ship_gun;
     st.weaponId = w.id;
-    st.maxAmmo = w.magSize;
-    st.ammo = w.magSize;
+    st.maxAmmo = getEffectiveMag(w);
+    st.ammo = st.maxAmmo;
     st.reloading = false;
     st.reloadTimer = 0;
     st.fireCooldown = 0;
@@ -132,6 +164,12 @@ window.Chapter2 = (function () {
     st.score = 0;
     st.kills = 0;
     st.headshots = 0;
+    st.damageMult = 1;
+    st.magMult = 1;
+    st.reloadMult = 1;
+    for (let w = 1; w < targetWave; w++) {
+      applyCh2WaveUpgrade(w);
+    }
     st.damageFlash = 0;
     st.screenShake = 0;
     st.hitMarkerTimer = 0;
@@ -171,7 +209,7 @@ window.Chapter2 = (function () {
     st.bhPhase = false;
   }
 
-  function beginWave(waveNum) {
+  function beginWave(waveNum, upgradeNote) {
     st.wave = waveNum;
     st.enemies = [];
     st.projectiles = [];
@@ -372,6 +410,10 @@ window.Chapter2 = (function () {
       setBanner('☠️ PLANETTA ZOMBI (3 ❤️)', 'FASE 1: DISPARA 5 VECES A CADA OJO ROJO', 3.2);
     }
 
+    if (upgradeNote && st.bannerSub) {
+      st.bannerSub = `${st.bannerSub} · ${upgradeNote}`;
+    }
+
     if (callbacks && callbacks.onUpdateHUD) callbacks.onUpdateHUD();
   }
 
@@ -512,29 +554,30 @@ window.Chapter2 = (function () {
   function finishWave() {
     window.RetroAudio.playWaveClear();
     const w = st.wave;
+    const note = w < 20 ? applyCh2WaveUpgrade(w) : '';
     if (w === 2) {
-      callbacks.playCutscene('ch2_moon_raygun', () => beginWave(3));
+      callbacks.playCutscene('ch2_moon_raygun', () => beginWave(3, note));
     } else if (w === 4) {
-      callbacks.playCutscene('ch2_moon_dynamite', () => beginWave(5));
+      callbacks.playCutscene('ch2_moon_dynamite', () => beginWave(5, note));
     } else if (w === 8) {
-      callbacks.playCutscene('ch2_mars_explode', () => beginWave(9));
+      callbacks.playCutscene('ch2_mars_explode', () => beginWave(9, note));
     } else if (w === 13) {
-      callbacks.playCutscene('ch2_enter_eez', () => beginWave(14));
+      callbacks.playCutscene('ch2_enter_eez', () => beginWave(14, note));
     } else if (w === 15) {
-      callbacks.playCutscene('ch2_find_energy', () => beginWave(16));
+      callbacks.playCutscene('ch2_find_energy', () => beginWave(16, note));
     } else if (w === 16) {
-      callbacks.playCutscene('ch2_eez_explode', () => beginWave(17));
+      callbacks.playCutscene('ch2_eez_explode', () => beginWave(17, note));
     } else if (w === 18) {
-      callbacks.playCutscene('ch2_land_zombie_planet', () => beginWave(19));
+      callbacks.playCutscene('ch2_land_zombie_planet', () => beginWave(19, note));
     } else if (w === 19) {
-      callbacks.playCutscene('ch2_boss_intro', () => beginWave(20));
+      callbacks.playCutscene('ch2_boss_intro', () => beginWave(20, note));
     } else if (w === 20) {
       st.active = false;
       callbacks.playCutscene('ch2_ending', () => {
         if (callbacks.onVictory) callbacks.onVictory(st.score, st.kills, st.headshots, st.hp, st.maxHp);
       });
     } else {
-      beginWave(w + 1);
+      beginWave(w + 1, note);
     }
   }
 
@@ -544,9 +587,10 @@ window.Chapter2 = (function () {
     if (st.weaponId === 'laser_sniper' || st.weaponId === 'mirror') return;
     if (st.reloading || st.ammo >= st.maxAmmo) return;
     const w = CH2_WEAPONS[st.weaponId];
+    const dur = getEffectiveReload(w);
     st.reloading = true;
-    st.reloadDuration = w.reloadTime;
-    st.reloadTimer = w.reloadTime;
+    st.reloadDuration = dur;
+    st.reloadTimer = dur;
     window.RetroAudio.playReload();
   }
 
@@ -836,7 +880,8 @@ window.Chapter2 = (function () {
       }
 
       if (hit) {
-        const dmg = isHead ? w.damage * 2 : w.damage;
+        const baseDmg = getEffectiveDamage(w);
+        const dmg = isHead ? baseDmg * 2 : baseDmg;
         e.hp -= dmg;
         e.hitFlash = 0.08;
         st.hitMarkerTimer = 0.14;
@@ -1181,6 +1226,10 @@ window.Chapter2 = (function () {
         finishWave();
         return;
       }
+    }
+
+    if (upgradeNote && st.bannerSub) {
+      st.bannerSub = `${st.bannerSub} · ${upgradeNote}`;
     }
 
     if (callbacks && callbacks.onUpdateHUD) callbacks.onUpdateHUD();
