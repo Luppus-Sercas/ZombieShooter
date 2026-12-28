@@ -8,7 +8,7 @@ window.Chapter2 = (function () {
 
   const CH2_WEAPONS = {
     ship_gun: { id: 'ship_gun', name: '🛸 PISTOLA NAVE', damage: 2, magSize: 22, fireRate: 0.16, reloadTime: 0.65, auto: true, color: '#39ff74' },
-    alien_ray: { id: 'alien_ray', name: '⚡ RAYO ALIEN', damage: 6, magSize: 20, fireRate: 0.17, reloadTime: 0.70, auto: true, color: '#4ad8ff' },
+    alien_ray: { id: 'alien_ray', name: '⚡ RAYO ALIEN', damage: 6, magSize: 20, fireRate: 0.17, reloadTime: 0.70, auto: false, color: '#4ad8ff' },
     ship_cannon: { id: 'ship_cannon', name: '💥 LANZABALAS', damage: 8, magSize: 26, fireRate: 0.16, reloadTime: 0.75, auto: true, color: '#ffd93b' },
     laser_sniper: { id: 'laser_sniper', name: '🎯 FRANCO LÁSER', damage: 999, magSize: 30, fireRate: 1.5, reloadTime: 0, auto: false, color: '#ff3b6b' },
     mirror: { id: 'mirror', name: '🪞 ESPEJO REFLECTOR', damage: 0, magSize: 0, fireRate: 0.2, reloadTime: 0, auto: false, color: '#a8f4ff' }
@@ -747,7 +747,7 @@ window.Chapter2 = (function () {
     st.recoil = 1;
     st.muzzleFlash = 0.07;
     st.screenShake = Math.max(st.screenShake, 1.6);
-    window.RetroAudio.playShoot(w.id === 'ship_cannon' ? 'shotgun' : 'smg');
+    window.RetroAudio.playShoot(w.id === 'ship_cannon' ? 'shotgun' : (w.id === 'alien_ray' ? 'pistol' : 'smg'));
 
     // 1. Proyectiles enemigos (se pueden destruir disparándoles)
     for (let i = 0; i < st.projectiles.length; i++) {
