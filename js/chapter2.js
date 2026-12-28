@@ -1445,7 +1445,7 @@ window.Chapter2 = (function () {
         ctx.lineWidth = 4;
         ctx.strokeRect(cx - 24, H - 48, 48, 44);
       } else {
-        const mapped = st.weaponId === 'ship_cannon' ? 'smg' : (st.weaponId === 'alien_ray' ? 'shotgun' : 'pistol');
+        const mapped = st.weaponId === 'ship_cannon' ? 'smg' : (st.weaponId === 'alien_ray' ? 'alien_ray' : 'ship_gun');
         const rp = st.reloading ? 1 - st.reloadTimer / st.reloadDuration : 0;
         window.Sprites.drawFirstPersonWeapon(ctx, W, H, mapped, st.recoil, rp, st.muzzleFlash, mx, st.time);
       }

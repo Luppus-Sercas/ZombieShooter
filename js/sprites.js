@@ -688,8 +688,8 @@ window.Sprites = (function () {
     const cx = Math.floor(W / 2) + swayX;
     const baseY = H + breatheY + kickY + reloadOffset;
 
-    // Fogonazo de disparo (el lanzallamas ya dibuja su propio chorro de fuego)
-    if (muzzleFlash > 0 && reloadProgress === 0 && weaponId !== 'flamethrower') {
+    // Fogonazo de disparo (el lanzallamas y las pistolas de rayos dibujan su propio efecto)
+    if (muzzleFlash > 0 && reloadProgress === 0 && weaponId !== 'flamethrower' && weaponId !== 'alien_ray' && weaponId !== 'ship_gun') {
       const fy = weaponId === 'shotgun' ? baseY - 76 : (weaponId === 'smg' ? baseY - 74 : baseY - 70);
       const fw = weaponId === 'shotgun' ? 38 : 26;
       ctx.fillStyle = 'rgba(255, 190, 40, 0.35)';
@@ -821,6 +821,69 @@ window.Sprites = (function () {
       // Cerrojo lateral
       ctx.fillStyle = '#aeb9cf';
       ctx.fillRect(cx + 10, baseY - 46, 10, 4);
+    }
+
+    if (weaponId === 'alien_ray' || weaponId === 'ship_gun') {
+      const isAlien = weaponId === 'alien_ray';
+      const glowColor = isAlien ? '#4ad8ff' : '#39ff74';
+      const glowBright = isAlien ? '#d6fbff' : '#d6ffe2';
+      const bodyMain = isAlien ? '#5b6b8a' : '#4a5468';
+      const bodyDark = isAlien ? '#2a344a' : '#252c3b';
+      const ringMetal = isAlien ? '#b8c8e8' : '#a8bdad';
+      const pulse = Math.sin(time * 12) > 0 ? 1 : 0;
+
+      // Fogonazo de rayo de energía en la punta
+      if (muzzleFlash > 0 && reloadProgress === 0) {
+        const tipY = baseY - 88;
+        ctx.fillStyle = isAlien ? 'rgba(74, 216, 255, 0.38)' : 'rgba(57, 255, 116, 0.38)';
+        ctx.beginPath(); ctx.arc(cx, tipY, 24, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = glowColor;
+        ctx.beginPath(); ctx.arc(cx, tipY, 13, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = glowBright;
+        ctx.beginPath(); ctx.arc(cx, tipY, 6, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // Base / empuñadura o montura de la nave
+      ctx.fillStyle = bodyDark;
+      ctx.fillRect(cx - 18, baseY - 28, 36, 32);
+      ctx.fillStyle = bodyMain;
+      ctx.fillRect(cx - 14, baseY - 42, 28, 22);
+      // Núcleo de energía trasero con aleta retro
+      ctx.fillStyle = glowColor;
+      ctx.fillRect(cx - 8, baseY - 38, 16, 10);
+      ctx.fillStyle = glowBright;
+      ctx.fillRect(cx - 4, baseY - 36, 8, 5);
+
+      // Cañón central estrecho sci-fi
+      ctx.fillStyle = bodyDark;
+      ctx.fillRect(cx - 6, baseY - 82, 12, 42);
+      ctx.fillStyle = bodyMain;
+      ctx.fillRect(cx - 4, baseY - 80, 8, 38);
+
+      // 3 ANILLOS CARACTERÍSTICOS DE PISTOLA DE RAYOS (de abajo a arriba, más finos hacia la punta)
+      const rings = [
+        { y: baseY - 50, w: 30, h: 6 },
+        { y: baseY - 62, w: 24, h: 5 },
+        { y: baseY - 73, w: 18, h: 4 }
+      ];
+      for (let i = 0; i < rings.length; i++) {
+        const rg = rings[i];
+        // Halo brillante entre los anillos
+        ctx.fillStyle = glowColor;
+        ctx.fillRect(cx - Math.floor(rg.w / 2) - 1, rg.y - 1, rg.w + 2, rg.h + 2);
+        // Aro metálico pixel art
+        ctx.fillStyle = ringMetal;
+        ctx.fillRect(cx - Math.floor(rg.w / 2), rg.y, rg.w, rg.h);
+        // Brillo superior del anillo
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(cx - Math.floor(rg.w / 2) + 2, rg.y, Math.floor(rg.w * 0.4), 2);
+      }
+
+      // Antena / esfera emisora luminosa en la punta del cañón
+      ctx.fillStyle = glowColor;
+      ctx.fillRect(cx - 5 - pulse, baseY - 88 - pulse, 10 + pulse * 2, 8 + pulse * 2);
+      ctx.fillStyle = glowBright;
+      ctx.fillRect(cx - 3, baseY - 86, 6, 4);
     }
   }
 
