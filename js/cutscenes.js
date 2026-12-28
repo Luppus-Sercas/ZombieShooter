@@ -45,10 +45,19 @@ window.Cutscenes = (function () {
       { dur: 3.4, scene: 'ch2_green_earth', text: 'El mundo entero ha sido conquistado por los zombis.', sfx: 'boss' },
       { dur: 3.4, scene: 'ch2_alien_planet', text: 'Parece que otro zombi los está controlando.' },
       { dur: 3.2, scene: 'ch2_leave_house_hangar', text: 'Sales de tu casa hacia una estación llena de aviones... y un OVNI.' },
-      { dur: 3.2, scene: 'ch2_ufo_takeoff', text: 'Tú: Vamos otra vez a matar verdes.', sfx: 'medkit' },
-      { dur: 3.0, scene: 'ch2_to_be_continued', text: 'CAPÍTULO 2 — CONTINUARÁ...', sfx: 'reload' }
+      { dur: 3.2, scene: 'ch2_ufo_takeoff', text: 'Tú: Vamos otra vez a matar verdes.', sfx: 'medkit' }
     ]
   };
+
+  const extraRenderers = [];
+  function register(extraScripts, rendererFn) {
+    if (extraScripts) {
+      for (const k of Object.keys(extraScripts)) {
+        SCRIPTS[k] = extraScripts[k];
+      }
+    }
+    if (rendererFn) extraRenderers.push(rendererFn);
+  }
 
   function start(id, onDone) {
     const steps = SCRIPTS[id];
@@ -627,6 +636,14 @@ window.Cutscenes = (function () {
         drawUfo(ctx, ux, uy, time, true);
         break;
       }
+      default: {
+        for (let i = 0; i < extraRenderers.length; i++) {
+          if (extraRenderers[i](ctx, W, H, step.scene, p, time, { drawHero, drawMiniZombie, drawSpaceBg, drawUfo })) {
+            break;
+          }
+        }
+        break;
+      }
     }
 
     // Barras negras de cine (letterbox) arriba y abajo
@@ -689,6 +706,7 @@ window.Cutscenes = (function () {
   }
 
   return {
+    register,
     start,
     skip,
     isActive,
