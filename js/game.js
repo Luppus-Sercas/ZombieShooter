@@ -1731,6 +1731,10 @@
     if (state.chapterTarget === 'levels') setScreen('story-select');
     else startGame('story');
   });
+  document.getElementById('btn-chapter-2').addEventListener('click', () => {
+    window.RetroAudio.ensureContext();
+    playCutscene('chapter2_intro', () => setScreen('menu'));
+  });
   document.getElementById('btn-chapters-back').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-levels-back').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-maps-back').addEventListener('click', () => setScreen('menu'));

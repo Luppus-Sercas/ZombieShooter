@@ -454,6 +454,7 @@ html, body {
 }
 
 .pixel-btn.story { background: #6b249e; border-color: #c966ff; }
+.pixel-btn.story-ch2 { background: #146b5c; border-color: #39ff9c; }
 .pixel-btn.story-alt { background: #3f2878; border-color: #9e78ff; }
 .pixel-btn.primary { background: var(--accent-dark); border-color: var(--accent); }
 .pixel-btn.warning { background: var(--warn-dark); border-color: var(--warn); }

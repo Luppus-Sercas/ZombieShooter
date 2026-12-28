@@ -40,6 +40,13 @@ window.Cutscenes = (function () {
       { dur: 3.1, scene: 'lab_boss_reveal', text: 'Jefe zombi: ¡Jajajaja! Me sorprende que hayas llegado hasta aquí.', sfx: 'boss' },
       { dur: 3.1, scene: 'lab_boss_reveal', text: 'Jefe zombi: Pero tus días de cazazombi han llegado a su fin chaval.' },
       { dur: 3.2, scene: 'lab_boss_rage', text: 'Jefe zombi: ¡Prepárate para sufrir la gran ira del jefe zombi!', sfx: 'boss' }
+    ],
+    chapter2_intro: [
+      { dur: 3.4, scene: 'ch2_green_earth', text: 'El mundo entero ha sido conquistado por los zombis.', sfx: 'boss' },
+      { dur: 3.4, scene: 'ch2_alien_planet', text: 'Parece que otro zombi los está controlando.' },
+      { dur: 3.2, scene: 'ch2_leave_house_hangar', text: 'Sales de tu casa hacia una estación llena de aviones... y un OVNI.' },
+      { dur: 3.2, scene: 'ch2_ufo_takeoff', text: 'Tú: Vamos otra vez a matar verdes.', sfx: 'medkit' },
+      { dur: 3.0, scene: 'ch2_to_be_continued', text: 'CAPÍTULO 2 — CONTINUARÁ...', sfx: 'reload' }
     ]
   };
 
@@ -486,12 +493,199 @@ window.Cutscenes = (function () {
         drawHero(ctx, 118, 206, 1, false, time);
         break;
       }
+
+      /* ===== CAPÍTULO 2: CINEMÁTICA DE INICIO ESPACIAL ===== */
+      case 'ch2_green_earth': {
+        drawSpaceBg(ctx, W, H, time);
+        const cx = W / 2;
+        const cy = H / 2 - 8;
+        const r = 56;
+        // Resplandor verde tóxico alrededor de la Tierra
+        ctx.fillStyle = 'rgba(57, 229, 106, 0.2)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 14, 0, Math.PI * 2);
+        ctx.fill();
+        // Planeta Tierra totalmente verde
+        ctx.fillStyle = '#1e6e36';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        // Continentes en verde más brillante (forma reconocible de la Tierra)
+        ctx.fillStyle = '#4ee865';
+        ctx.fillRect(cx - 38, cy - 28, 24, 18);
+        ctx.fillRect(cx - 28, cy - 10, 14, 24);
+        ctx.fillRect(cx + 4, cy - 30, 28, 16);
+        ctx.fillRect(cx + 10, cy - 12, 22, 26);
+        ctx.fillRect(cx + 26, cy + 16, 14, 12);
+        // Nubes verdosas moviéndose
+        const drift = Math.floor(Math.sin(time * 1.6) * 8);
+        ctx.fillStyle = 'rgba(180, 255, 195, 0.35)';
+        ctx.fillRect(cx - 32 + drift, cy - 18, 26, 5);
+        ctx.fillRect(cx + 2 - drift, cy + 8, 30, 5);
+        break;
+      }
+
+      case 'ch2_alien_planet': {
+        drawSpaceBg(ctx, W, H, time);
+        const cx = W / 2;
+        const cy = H / 2 - 8;
+        const r = 52;
+        // Anillo alienígena verde inclinándose alrededor del planeta
+        ctx.strokeStyle = 'rgba(120, 255, 145, 0.55)';
+        ctx.lineWidth = 6;
+        ctx.beginPath();
+        ctx.ellipse(cx, cy, 96, 20, -0.22, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Otro planeta completamente verde radiactivo (no es la Tierra)
+        ctx.fillStyle = 'rgba(110, 255, 80, 0.22)';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r + 12, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#28a83b';
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.fill();
+        // Cráteres alienígenas verdes oscuros y claros
+        ctx.fillStyle = '#156922';
+        ctx.fillRect(cx - 28, cy - 20, 16, 14);
+        ctx.fillRect(cx + 12, cy - 14, 18, 16);
+        ctx.fillRect(cx - 8, cy + 12, 20, 14);
+        ctx.fillStyle = '#8cff66';
+        ctx.fillRect(cx - 24, cy - 16, 6, 4);
+        ctx.fillRect(cx + 16, cy - 10, 6, 4);
+        // Ondas de control mental saliendo del planeta
+        const waveR = r + 18 + ((time * 36) % 42);
+        ctx.strokeStyle = 'rgba(155, 255, 100, 0.45)';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, waveR, 0, Math.PI * 2);
+        ctx.stroke();
+        break;
+      }
+
+      case 'ch2_leave_house_hangar': {
+        // Cielo nocturno + pista de estación con aviones y un OVNI
+        ctx.fillStyle = '#091021';
+        ctx.fillRect(0, 0, W, 132);
+        ctx.fillStyle = '#1c222e';
+        ctx.fillRect(0, 132, W, H - 132);
+        // Tu casa a la izquierda
+        ctx.fillStyle = '#3d2d4a';
+        ctx.fillRect(10, 74, 72, 62);
+        ctx.fillStyle = '#6b3a2e';
+        ctx.beginPath();
+        ctx.moveTo(4, 76); ctx.lineTo(46, 44); ctx.lineTo(88, 76);
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = '#141926';
+        ctx.fillRect(36, 104, 18, 32);
+
+        // Varios aviones aparcados en la estación
+        drawMiniPlane(ctx, 130, 118);
+        drawMiniPlane(ctx, 215, 112);
+        drawMiniPlane(ctx, 295, 118);
+
+        // Un OVNI brillando a la derecha
+        drawUfo(ctx, 392, 136, time, false);
+
+        // Protagonista saliendo de su casa caminando hacia el OVNI
+        const hx = 52 + p * 310;
+        drawHero(ctx, hx, 182, 1, true, time);
+        break;
+      }
+
+      case 'ch2_ufo_takeoff': {
+        ctx.fillStyle = '#070d1c';
+        ctx.fillRect(0, 0, W, 145);
+        ctx.fillStyle = '#1c222e';
+        ctx.fillRect(0, 145, W, H - 145);
+        // Aviones en el suelo
+        drawMiniPlane(ctx, 76, 134);
+        drawMiniPlane(ctx, 165, 130);
+        drawMiniPlane(ctx, 376, 134);
+        // OVNI despegando hacia el cielo con rayo brillante
+        const ufoY = 148 - Math.pow(p, 1.8) * 140;
+        drawUfo(ctx, W / 2, ufoY, time, true);
+        break;
+      }
+
+      case 'ch2_to_be_continued': {
+        drawSpaceBg(ctx, W, H, time);
+        // Planeta verde al fondo a la derecha
+        const px = 356;
+        const py = 104;
+        ctx.fillStyle = 'rgba(110, 255, 80, 0.22)';
+        ctx.beginPath(); ctx.arc(px, py, 44, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#28a83b';
+        ctx.beginPath(); ctx.arc(px, py, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#156922';
+        ctx.fillRect(px - 14, py - 10, 12, 10);
+        ctx.fillRect(px + 6, py + 4, 12, 10);
+        // OVNI volando hacia el planeta verde
+        const ux = 80 + p * 210;
+        const uy = 174 - p * 64;
+        drawUfo(ctx, ux, uy, time, true);
+        break;
+      }
     }
 
     // Barras negras de cine (letterbox) arriba y abajo
     ctx.fillStyle = '#000000';
     ctx.fillRect(0, 0, W, 22);
     ctx.fillRect(0, H - 22, W, 22);
+  }
+
+  function drawSpaceBg(ctx, W, H, time) {
+    ctx.fillStyle = '#040712';
+    ctx.fillRect(0, 0, W, H);
+    for (let i = 0; i < 60; i++) {
+      const sx = (i * 83 + 17) % W;
+      const sy = (i * 41 + 29) % H;
+      const a = 0.4 + 0.55 * Math.sin(time * 2.5 + i);
+      ctx.fillStyle = `rgba(225, 238, 255, ${a.toFixed(2)})`;
+      ctx.fillRect(sx, sy, i % 6 === 0 ? 2 : 1, i % 6 === 0 ? 2 : 1);
+    }
+  }
+
+  function drawMiniPlane(ctx, x, y) {
+    ctx.fillStyle = '#7e8ba3';
+    ctx.fillRect(x, y + 6, 44, 8);
+    ctx.fillRect(x + 14, y, 12, 20);
+    ctx.fillRect(x + 2, y + 1, 6, 10);
+    ctx.fillStyle = '#384661';
+    ctx.fillRect(x + 34, y + 8, 6, 3);
+  }
+
+  function drawUfo(ctx, x, y, time, flying) {
+    const ux = Math.floor(x);
+    const uy = Math.floor(y);
+    if (flying) {
+      // Rayo propulsor verde debajo del OVNI
+      ctx.fillStyle = 'rgba(57, 255, 156, 0.35)';
+      ctx.beginPath();
+      ctx.moveTo(ux - 14, uy + 8);
+      ctx.lineTo(ux + 14, uy + 8);
+      ctx.lineTo(ux + 28, uy + 52);
+      ctx.lineTo(ux - 28, uy + 52);
+      ctx.closePath();
+      ctx.fill();
+    }
+    // Cúpula de cristal
+    ctx.fillStyle = '#5ee6ff';
+    ctx.fillRect(ux - 14, uy - 14, 28, 12);
+    ctx.fillStyle = '#c4f8ff';
+    ctx.fillRect(ux - 10, uy - 12, 10, 4);
+    // Cuerpo del platillo
+    ctx.fillStyle = '#8b99b3';
+    ctx.fillRect(ux - 30, uy - 4, 60, 10);
+    ctx.fillStyle = '#c4d0e6';
+    ctx.fillRect(ux - 24, uy - 6, 48, 4);
+    // Luces parpadeantes
+    const blink = Math.floor(time * 8) % 2 === 0;
+    ctx.fillStyle = blink ? '#39ff74' : '#ffd93b';
+    ctx.fillRect(ux - 20, uy, 5, 4);
+    ctx.fillRect(ux - 2, uy, 5, 4);
+    ctx.fillRect(ux + 16, uy, 5, 4);
   }
 
   return {
