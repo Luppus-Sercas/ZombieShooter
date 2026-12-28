@@ -405,7 +405,13 @@ window.Chapter2 = (function () {
         brainHp: 50,
         brainMaxHp: 50,
         brainFlash: 0,
-        brainRect: { x: W / 2 - 52, y: 58, w: 104, h: 68 }
+        brainRect: { x: W / 2 - 52, y: 58, w: 104, h: 68 },
+        brainTurrets: [
+          { x: 34, y: 88, side: -1, timer: 1.4 },
+          { x: 34, y: 148, side: -1, timer: 2.2 },
+          { x: W - 34, y: 88, side: 1, timer: 1.8 },
+          { x: W - 34, y: 148, side: 1, timer: 2.6 }
+        ]
       };
       setBanner('☠️ PLANETTA ZOMBI (3 ❤️)', 'FASE 1: DISPARA 5 VECES A CADA OJO ROJO', 3.2);
     }
@@ -1134,6 +1140,14 @@ window.Chapter2 = (function () {
             st.enemies.push(z);
             st.spawnTimer = 1.45;
           }
+          // 4 torretas (2 a cada lado) disparando cada 2 segundos
+          for (const bt of b.brainTurrets) {
+            bt.timer -= dt;
+            if (bt.timer <= 0) {
+              bt.timer = 2.0;
+              spawnProjectile(bt.x, bt.y, undefined, undefined, 8, 6, '#ff4d94', 2.4);
+            }
+          }
         }
       }
     }
@@ -1428,6 +1442,21 @@ window.Chapter2 = (function () {
         ctx.font = 'bold 8px "Press Start 2P", monospace';
         ctx.textAlign = 'center';
         ctx.fillText(`🧠 CEREBRO: ${b.brainHp}/${b.brainMaxHp}`, W / 2, 50);
+
+        // Dibujar las 4 torretas (2 a cada lado)
+        for (const bt of b.brainTurrets) {
+          const charging = bt.timer < 0.45;
+          ctx.fillStyle = '#471836';
+          ctx.fillRect(bt.x - 14, bt.y - 12, 28, 24);
+          ctx.fillStyle = charging ? '#ff85c0' : '#8c2d65';
+          ctx.fillRect(bt.x - 10, bt.y - 8, 20, 16);
+          // Cañón apuntando hacia el centro
+          const bx = bt.side < 0 ? bt.x + 8 : bt.x - 20;
+          ctx.fillStyle = '#240b1b';
+          ctx.fillRect(bx, bt.y - 4, 12, 8);
+          ctx.fillStyle = charging ? '#ffffff' : '#ff3b8d';
+          ctx.fillRect(bt.side < 0 ? bx + 8 : bx, bt.y - 2, 4, 4);
+        }
       }
     }
 
