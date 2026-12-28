@@ -13,6 +13,10 @@
       { dur: 2.9, scene: 'c2_moon_tnt_boom', text: '¡BOOM! Sales de la Luna con tu OVNI mientras todo explota detrás.', sfx: 'boss' },
       { dur: 3.0, scene: 'c2_space_cannon', text: 'En medio del espacio encuentras un LANZABALAS (8 de daño) para tu nave.', sfx: 'medkit' }
     ],
+    ch2_mars_smg: [
+      { dur: 2.5, scene: 'c2_mars_walk_central', text: 'Avanzas por Marte hacia la Central Zombi...' },
+      { dur: 2.8, scene: 'c2_mars_find_smg', text: '¡En el camino encuentras una AMETRALLADORA ESPACIAL!', sfx: 'medkit' }
+    ],
     ch2_mars_explode: [
       { dur: 3.2, scene: 'c2_mars_boom', text: '¡Todo Marte explota en mil pedazos mientras escapas con tu OVNI!', sfx: 'boss' }
     ],
@@ -137,6 +141,32 @@
         ctx.fillRect(284, 130, 52, 16);
         ctx.fillStyle = '#ffd93b';
         ctx.fillRect(336, 132, 16, 12);
+        return true;
+
+      case 'c2_mars_walk_central':
+        window.Ch2Maps.drawMap(ctx, 'mars_central', W, H, time);
+        // Central Zombi al fondo
+        ctx.fillStyle = '#333d52';
+        ctx.fillRect(W / 2 - 54, 64, 108, 56);
+        ctx.fillStyle = '#39ff74';
+        ctx.fillRect(W / 2 - 18, 86, 36, 34);
+        drawHero(ctx, 70 + p * 140, 204, 1, true, time);
+        return true;
+
+      case 'c2_mars_find_smg':
+        window.Ch2Maps.drawMap(ctx, 'mars_central', W, H, time);
+        drawHero(ctx, 185, 204, 1, false, time);
+        // Ametralladora espacial brillando en el suelo marciano
+        ctx.fillStyle = 'rgba(74, 216, 255, 0.34)';
+        ctx.fillRect(242, 146, 120, 48);
+        ctx.fillStyle = '#252e42';
+        ctx.fillRect(258, 162, 64, 16);
+        ctx.fillStyle = '#4ad8ff';
+        ctx.fillRect(266, 166, 46, 5);
+        ctx.fillStyle = '#ff4de1';
+        ctx.fillRect(286, 178, 12, 14);
+        ctx.fillStyle = '#a8f4ff';
+        ctx.fillRect(322, 166, 24, 7);
         return true;
 
       case 'c2_mars_boom':

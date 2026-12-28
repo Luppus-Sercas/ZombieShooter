@@ -183,6 +183,7 @@ window.Chapter2 = (function () {
       1: 'chapter2_intro',
       3: 'ch2_moon_raygun',
       5: 'ch2_moon_dynamite',
+      8: 'ch2_mars_smg',
       14: 'ch2_enter_eez',
       16: 'ch2_find_energy',
       19: 'ch2_land_zombie_planet',
@@ -270,7 +271,7 @@ window.Chapter2 = (function () {
       setBanner('CAP. 2 · OLEADA 7/20', 'ENTRANDO A MARTE · ¡CUIDADO CON SUS DISPAROS!', 2.8);
     } else if (waveNum === 8) {
       st.mapId = 'mars_central';
-      equipWeapon('alien_ray');
+      equipWeapon('space_smg');
       st.toSpawn = 0;
       st.marsCentral = {
         hitsLeft: 100,
@@ -425,6 +426,22 @@ window.Chapter2 = (function () {
   }
 
   function createUfoEnemy(hp, isElite, shoots, shootInterval, bulletDmg, eezSide) {
+    // Si no sale de las puertas de la EEZ, entra desde TODOS los lados (izquierda, derecha o arriba)
+    let startSide = 0; // 0: arriba, -1: izquierda, 1: derecha
+    let startLane = (Math.random() - 0.5) * 1.65;
+    let startZ = 0.08;
+    if (eezSide === undefined || eezSide === null) {
+      const r = Math.random();
+      if (r < 0.34) {
+        startSide = -1;
+        startLane = -1.55 - Math.random() * 0.35;
+        startZ = 0.22 + Math.random() * 0.35;
+      } else if (r < 0.68) {
+        startSide = 1;
+        startLane = 1.55 + Math.random() * 0.35;
+        startZ = 0.22 + Math.random() * 0.35;
+      }
+    }
     return {
       kind: 'ufo',
       isElite: !!isElite,
@@ -432,8 +449,10 @@ window.Chapter2 = (function () {
       maxHp: hp,
       x: 60 + Math.random() * (W - 120),
       y: 44 + Math.random() * 58,
-      z: 0.12,
-      laneX: (Math.random() - 0.5) * 1.5,
+      z: startZ,
+      laneX: startLane,
+      targetLaneX: (Math.random() - 0.5) * 1.15,
+      entrySide: startSide,
       speed: isElite ? 0.085 : 0.105,
       shoots: !!shoots,
       shootTimer: 1.2 + Math.random() * (shootInterval || 2.5),
@@ -449,12 +468,24 @@ window.Chapter2 = (function () {
   }
 
   function createGroundEnemy(hp) {
+    // Vienen de todos los lados (izquierda, derecha y frente)
+    const r = Math.random();
+    let laneX = (Math.random() - 0.5) * 1.4;
+    let z = 0.06;
+    if (r < 0.33) {
+      laneX = -1.15 - Math.random() * 0.3;
+      z = 0.20 + Math.random() * 0.32;
+    } else if (r < 0.66) {
+      laneX = 1.15 + Math.random() * 0.3;
+      z = 0.20 + Math.random() * 0.32;
+    }
     return {
       kind: 'ground',
       hp,
       maxHp: hp,
-      z: 0.05,
-      laneX: (Math.random() - 0.5) * 1.4,
+      z,
+      laneX,
+      targetLaneX: (Math.random() - 0.5) * 1.1,
       speed: 0.088 + Math.random() * 0.03,
       animSeed: Math.random() * 100,
       hitFlash: 0,
@@ -567,6 +598,8 @@ window.Chapter2 = (function () {
       callbacks.playCutscene('ch2_moon_raygun', () => beginWave(3, note));
     } else if (w === 4) {
       callbacks.playCutscene('ch2_moon_dynamite', () => beginWave(5, note));
+    } else if (w === 7) {
+      callbacks.playCutscene('ch2_mars_smg', () => beginWave(8, note));
     } else if (w === 8) {
       callbacks.playCutscene('ch2_mars_explode', () => beginWave(9, note));
     } else if (w === 13) {
@@ -1190,6 +1223,10 @@ window.Chapter2 = (function () {
               if (!st.active) return;
             }
           }
+          // Converge suavemente desde los lados hacia el área visible de combate
+          if (e.targetLaneX !== undefined) {
+            e.laneX += (e.targetLaneX - e.laneX) * Math.min(1, dt * 1.15);
+          }
           if (e.shoots) {
             e.shootTimer -= dt;
             if (e.shootTimer <= 0) {
@@ -1231,6 +1268,9 @@ window.Chapter2 = (function () {
               damagePlayer(10);
               if (!st.active) return;
             }
+          }
+          if (e.targetLaneX !== undefined) {
+            e.laneX += (e.targetLaneX - e.laneX) * Math.min(1, dt * 1.1);
           }
           const proj = window.Sprites.projectRoad(e.z, e.laneX, W, H);
           e.x = proj.x; e.y = proj.y; e.scale = proj.scale;
