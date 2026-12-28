@@ -688,8 +688,8 @@ window.Sprites = (function () {
     const cx = Math.floor(W / 2) + swayX;
     const baseY = H + breatheY + kickY + reloadOffset;
 
-    // Fogonazo de disparo (el lanzallamas y las pistolas de rayos dibujan su propio efecto)
-    if (muzzleFlash > 0 && reloadProgress === 0 && weaponId !== 'flamethrower' && weaponId !== 'alien_ray' && weaponId !== 'ship_gun') {
+    // Fogonazo de disparo (el lanzallamas y las armas espaciales dibujan su propio efecto)
+    if (muzzleFlash > 0 && reloadProgress === 0 && weaponId !== 'flamethrower' && weaponId !== 'alien_ray' && weaponId !== 'ship_gun' && weaponId !== 'ship_cannon') {
       const fy = weaponId === 'shotgun' ? baseY - 76 : (weaponId === 'smg' ? baseY - 74 : baseY - 70);
       const fw = weaponId === 'shotgun' ? 38 : 26;
       ctx.fillStyle = 'rgba(255, 190, 40, 0.35)';
@@ -884,6 +884,56 @@ window.Sprites = (function () {
       ctx.fillRect(cx - 5 - pulse, baseY - 88 - pulse, 10 + pulse * 2, 8 + pulse * 2);
       ctx.fillStyle = glowBright;
       ctx.fillRect(cx - 3, baseY - 86, 6, 4);
+    }
+
+    if (weaponId === 'ship_cannon') {
+      // LANZABALAS DE LA NAVE: cañón espacial doble pesado con energía dorada
+      if (muzzleFlash > 0 && reloadProgress === 0) {
+        const fy = baseY - 84;
+        ctx.fillStyle = 'rgba(255, 195, 40, 0.4)';
+        ctx.fillRect(cx - 32, fy - 24, 64, 34);
+        ctx.fillStyle = '#ff8c1a';
+        ctx.fillRect(cx - 22, fy - 16, 16, 20);
+        ctx.fillRect(cx + 6, fy - 16, 16, 20);
+        ctx.fillStyle = '#fff5a8';
+        ctx.fillRect(cx - 18, fy - 12, 8, 10);
+        ctx.fillRect(cx + 10, fy - 12, 8, 10);
+      }
+
+      // Base blindada de la nave
+      ctx.fillStyle = '#202636';
+      ctx.fillRect(cx - 28, baseY - 30, 56, 34);
+      ctx.fillStyle = '#3c4761';
+      ctx.fillRect(cx - 24, baseY - 50, 48, 26);
+
+      // Bandas de peligro amarillo-negro y núcleo dorado central
+      ctx.fillStyle = '#f5b935';
+      ctx.fillRect(cx - 22, baseY - 46, 8, 16);
+      ctx.fillRect(cx + 14, baseY - 46, 8, 16);
+      ctx.fillStyle = '#181c26';
+      ctx.fillRect(cx - 10, baseY - 46, 20, 16);
+      ctx.fillStyle = Math.sin(time * 14) > 0 ? '#ffe066' : '#f5a623';
+      ctx.fillRect(cx - 6, baseY - 42, 12, 8);
+
+      // Doble cañón espacial pesado con anillos reforzados
+      ctx.fillStyle = '#2c3447';
+      ctx.fillRect(cx - 20, baseY - 82, 14, 38);
+      ctx.fillRect(cx + 6, baseY - 82, 14, 38);
+      ctx.fillStyle = '#6c7c9e';
+      ctx.fillRect(cx - 18, baseY - 80, 5, 34);
+      ctx.fillRect(cx + 8, baseY - 80, 5, 34);
+
+      // Anillos dorados de refuerzo en ambos cañones
+      ctx.fillStyle = '#ffd93b';
+      ctx.fillRect(cx - 22, baseY - 64, 18, 4);
+      ctx.fillRect(cx + 4, baseY - 64, 18, 4);
+      ctx.fillRect(cx - 22, baseY - 76, 18, 4);
+      ctx.fillRect(cx + 4, baseY - 76, 18, 4);
+
+      // Bocas oscuras de disparo
+      ctx.fillStyle = '#0a0d14';
+      ctx.fillRect(cx - 17, baseY - 82, 8, 5);
+      ctx.fillRect(cx + 9, baseY - 82, 8, 5);
     }
   }
 
