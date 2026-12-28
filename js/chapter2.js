@@ -1427,13 +1427,13 @@ window.Chapter2 = (function () {
       ctx.fillRect(Math.floor(pr.x - 2), Math.floor(pr.y - 2), 4, 4);
     }
 
-    // 8. Oleadas 9-12: Oscuridad del vacío negro (foco de linterna reducido cerca de la mira)
+    // 8. Oleadas 9-12: Oscuridad del vacío negro (foco de linterna muy pequeño cerca de la mira)
     if (st.wave >= 9 && st.wave <= 12) {
       ctx.save();
-      ctx.fillStyle = 'rgba(0, 0, 4, 0.88)';
+      ctx.fillStyle = 'rgba(0, 0, 4, 0.93)';
       ctx.beginPath();
       ctx.rect(0, 0, W, H);
-      ctx.arc(mx, my, 38, 0, Math.PI * 2, true);
+      ctx.arc(mx, my, 24, 0, Math.PI * 2, true);
       ctx.fill('evenodd');
       ctx.restore();
     }
