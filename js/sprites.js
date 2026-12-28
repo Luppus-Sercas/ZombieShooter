@@ -689,7 +689,7 @@ window.Sprites = (function () {
     const baseY = H + breatheY + kickY + reloadOffset;
 
     // Fogonazo de disparo (el lanzallamas y las armas espaciales dibujan su propio efecto)
-    if (muzzleFlash > 0 && reloadProgress === 0 && weaponId !== 'flamethrower' && weaponId !== 'alien_ray' && weaponId !== 'ship_gun' && weaponId !== 'ship_cannon') {
+    if (muzzleFlash > 0 && reloadProgress === 0 && weaponId !== 'flamethrower' && weaponId !== 'alien_ray' && weaponId !== 'ship_gun' && weaponId !== 'ship_cannon' && weaponId !== 'space_smg') {
       const fy = weaponId === 'shotgun' ? baseY - 76 : (weaponId === 'smg' ? baseY - 74 : baseY - 70);
       const fw = weaponId === 'shotgun' ? 38 : 26;
       ctx.fillStyle = 'rgba(255, 190, 40, 0.35)';
@@ -934,6 +934,50 @@ window.Sprites = (function () {
       ctx.fillStyle = '#0a0d14';
       ctx.fillRect(cx - 17, baseY - 82, 8, 5);
       ctx.fillRect(cx + 9, baseY - 82, 8, 5);
+    }
+
+    if (weaponId === 'space_smg') {
+      // METRALLETA ESPACIAL: cuerpo táctico futurista con bobinas cian/magenta
+      if (muzzleFlash > 0 && reloadProgress === 0) {
+        const fy = baseY - 86;
+        ctx.fillStyle = 'rgba(74, 216, 255, 0.42)';
+        ctx.fillRect(cx - 22, fy - 20, 44, 28);
+        ctx.fillStyle = '#ff4de1';
+        ctx.fillRect(cx - 12, fy - 12, 24, 16);
+        ctx.fillStyle = '#e0fbff';
+        ctx.fillRect(cx - 6, fy - 8, 12, 8);
+      }
+
+      // Empuñadura y cuerpo principal espacial
+      ctx.fillStyle = '#1b2233';
+      ctx.fillRect(cx - 20, baseY - 28, 40, 32);
+      ctx.fillStyle = '#2d3952';
+      ctx.fillRect(cx - 16, baseY - 64, 32, 40);
+      ctx.fillStyle = '#566a8f';
+      ctx.fillRect(cx - 14, baseY - 62, 8, 36);
+
+      // Cargador lateral de energía magenta
+      ctx.fillStyle = '#1a1426';
+      ctx.fillRect(cx + 16, baseY - 48, 20, 12);
+      ctx.fillStyle = Math.sin(time * 16) > 0 ? '#ff4de1' : '#b832a8';
+      ctx.fillRect(cx + 18, baseY - 45, 16, 6);
+
+      // Raíles de plasma cian en el cañón
+      ctx.fillStyle = '#232c40';
+      ctx.fillRect(cx - 7, baseY - 84, 14, 24);
+      ctx.fillStyle = '#4ad8ff';
+      ctx.fillRect(cx - 9, baseY - 76, 3, 14);
+      ctx.fillRect(cx + 6, baseY - 76, 3, 14);
+      ctx.fillStyle = '#d4faff';
+      ctx.fillRect(cx - 3, baseY - 84, 6, 4);
+
+      // Mira holográfica neón
+      ctx.fillStyle = '#101521';
+      ctx.fillRect(cx - 9, baseY - 68, 18, 9);
+      ctx.fillStyle = '#4ad8ff';
+      ctx.fillRect(cx - 5, baseY - 65, 10, 3);
+      ctx.fillStyle = '#ff4de1';
+      ctx.fillRect(cx - 1, baseY - 65, 2, 3);
     }
   }
 

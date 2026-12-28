@@ -10,6 +10,7 @@ window.Chapter2 = (function () {
     ship_gun: { id: 'ship_gun', name: '🛸 PISTOLA NAVE', damage: 2, magSize: 22, fireRate: 0.16, reloadTime: 0.65, auto: true, color: '#39ff74' },
     alien_ray: { id: 'alien_ray', name: '⚡ RAYO ALIEN', damage: 6, magSize: 20, fireRate: 0.17, reloadTime: 0.70, auto: false, color: '#4ad8ff' },
     ship_cannon: { id: 'ship_cannon', name: '💥 LANZABALAS', damage: 8, magSize: 26, fireRate: 0.16, reloadTime: 0.75, auto: true, color: '#ffd93b' },
+    space_smg: { id: 'space_smg', name: '⚡ METRALLETA ESPACIAL', damage: 6, magSize: 36, fireRate: 0.09, reloadTime: 0.72, auto: true, color: '#4ad8ff' },
     laser_sniper: { id: 'laser_sniper', name: '🎯 FRANCO LÁSER', damage: 999, magSize: 30, fireRate: 1.5, reloadTime: 0, auto: false, color: '#ff3b6b' },
     mirror: { id: 'mirror', name: '🪞 ESPEJO REFLECTOR', damage: 0, magSize: 0, fireRate: 0.2, reloadTime: 0, auto: false, color: '#a8f4ff' }
   };
@@ -1121,12 +1122,16 @@ window.Chapter2 = (function () {
               st.spawnTimer = 1.05;
             }
           } else if (st.enemies.length === 0) {
-            // ¡Te metes dentro de su cabeza -> CEREBRO (50 tiros)!
+            // ¡Cinemática entrando al cerebro y encontrando la Metralleta Espacial!
             b.p3Sub = 'brain';
+            st.projectiles = [];
             st.mapId = 'boss_brain';
-            equipWeapon('alien_ray');
-            st.spawnTimer = 1.0;
-            setBanner('🧠 DENTRO DE SU CABEZA', '¡PEGA 50 TIROS AL CEREBRO PARA GANAR!', 3.2);
+            callbacks.playCutscene('ch2_enter_brain', () => {
+              equipWeapon('space_smg');
+              st.spawnTimer = 1.0;
+              setBanner('🧠 DENTRO DEL CEREBRO', '¡METRALLETA ESPACIAL! PEGA 50 TIROS AL CEREBRO', 3.4);
+            });
+            return;
           }
         } else {
           if (b.brainFlash > 0) b.brainFlash -= dt;
@@ -1545,7 +1550,9 @@ window.Chapter2 = (function () {
         ctx.lineWidth = 4;
         ctx.strokeRect(cx - 24, H - 48, 48, 44);
       } else {
-        const mapped = st.weaponId === 'ship_cannon' ? 'ship_cannon' : (st.weaponId === 'alien_ray' ? 'alien_ray' : 'ship_gun');
+        const mapped = st.weaponId === 'space_smg'
+          ? 'space_smg'
+          : (st.weaponId === 'ship_cannon' ? 'ship_cannon' : (st.weaponId === 'alien_ray' ? 'alien_ray' : 'ship_gun'));
         const rp = st.reloading ? 1 - st.reloadTimer / st.reloadDuration : 0;
         window.Sprites.drawFirstPersonWeapon(ctx, W, H, mapped, st.recoil, rp, st.muzzleFlash, mx, st.time);
       }

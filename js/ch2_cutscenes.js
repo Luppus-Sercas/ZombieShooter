@@ -41,6 +41,10 @@
     ch2_boss_phase3: [
       { dur: 3.0, scene: 'c2_ufo_to_head', text: '¡Sales con tu OVNI directo hacia la cabeza del Planetta Zombi!', sfx: 'reload' }
     ],
+    ch2_enter_brain: [
+      { dur: 2.6, scene: 'c2_enter_brain_walk', text: 'Entras dentro de la cabeza del Planetta Zombi...' },
+      { dur: 2.8, scene: 'c2_find_space_smg', text: '¡Encuentras una METRALLETA ESPACIAL! ¡Destruye el Cerebro!', sfx: 'medkit' }
+    ],
     ch2_ending: [
       { dur: 3.2, scene: 'c2_earth_restored', text: '¡El Planeta Zombi ha caído! La Tierra vuelve a ser como era...', sfx: 'medkit' },
       { dur: 3.4, scene: 'c2_ufo_home', text: 'Tú: Otra vez vencidos.', sfx: 'medkit' }
@@ -228,6 +232,34 @@
       case 'c2_ufo_to_head':
         drawBossFacePreview(ctx, W, H, time, true);
         drawUfo(ctx, 70 + p * 165, 212 - p * 108, time, true);
+        return true;
+
+      case 'c2_enter_brain_walk':
+        window.Ch2Maps.drawMap(ctx, 'boss_brain', W, H, time);
+        // Cerebro gigante palpitando al fondo
+        ctx.fillStyle = '#e85da4';
+        ctx.beginPath(); ctx.arc(W / 2 - 18, 92, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.arc(W / 2 + 18, 92, 26, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#b83779';
+        ctx.fillRect(W / 2 - 30, 88, 60, 5);
+        // Protagonista entrando
+        drawHero(ctx, 90 + p * 120, 206, 1, true, time);
+        return true;
+
+      case 'c2_find_space_smg':
+        window.Ch2Maps.drawMap(ctx, 'boss_brain', W, H, time);
+        drawHero(ctx, 180, 206, 1, false, time);
+        // Metralleta espacial brillando en neón cian/magenta
+        ctx.fillStyle = 'rgba(74, 216, 255, 0.34)';
+        ctx.fillRect(240, 144, 118, 48);
+        ctx.fillStyle = '#252e42';
+        ctx.fillRect(256, 160, 62, 16);
+        ctx.fillStyle = '#4ad8ff';
+        ctx.fillRect(264, 164, 44, 5);
+        ctx.fillStyle = '#ff4de1';
+        ctx.fillRect(284, 176, 12, 14);
+        ctx.fillStyle = '#a8f4ff';
+        ctx.fillRect(318, 164, 24, 7);
         return true;
 
       case 'c2_earth_restored':
