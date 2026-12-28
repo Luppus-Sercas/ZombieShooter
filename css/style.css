@@ -459,6 +459,19 @@ html, body {
 .pixel-btn.warning { background: var(--warn-dark); border-color: var(--warn); }
 .pixel-btn.secondary { background: var(--secondary-dark); border-color: var(--secondary); }
 .pixel-btn.danger { background: var(--danger-dark); border-color: var(--danger); }
+.pixel-btn.locked-btn {
+  background: #222836;
+  border-color: #48536b;
+  color: #7e8aa6;
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+.pixel-btn.locked-btn:hover,
+.pixel-btn.locked-btn:active {
+  transform: none;
+  filter: none;
+  box-shadow: inset 0 -4px 0 rgba(0, 0, 0, 0.35), 0 4px 0 #000;
+}
 
 .records-strip {
   margin-top: 16px;

@@ -43,6 +43,7 @@
     recScore: document.getElementById('rec-score'),
     recWave: document.getElementById('rec-wave'),
     screenMenu: document.getElementById('screen-menu'),
+    screenChapters: document.getElementById('screen-chapters'),
     screenStorySelect: document.getElementById('screen-story-select'),
     storyLevelsGrid: document.getElementById('story-levels-grid'),
     screenMapSelect: document.getElementById('screen-map-select'),
@@ -158,6 +159,7 @@
   function setScreen(name) {
     state.screen = name;
     ui.screenMenu.classList.toggle('hidden', name !== 'menu');
+    ui.screenChapters.classList.toggle('hidden', name !== 'chapters');
     ui.screenStorySelect.classList.toggle('hidden', name !== 'story-select');
     ui.screenMapSelect.classList.toggle('hidden', name !== 'map-select');
     ui.screenRules.classList.toggle('hidden', name !== 'rules');
@@ -1460,7 +1462,7 @@
       ctx.translate(-state.mouseX, -state.mouseY);
     }
 
-    if (state.screen === 'menu' || state.screen === 'rules' || state.screen === 'story-select' || state.screen === 'map-select') {
+    if (state.screen === 'menu' || state.screen === 'chapters' || state.screen === 'rules' || state.screen === 'story-select' || state.screen === 'map-select') {
       window.Sprites.drawNightHighway(ctx, W, H, state.time);
       ctx.restore();
       return;
@@ -1713,7 +1715,9 @@
   });
 
   /* ---------- BOTONES DE MENÚS ---------- */
-  document.getElementById('btn-story').addEventListener('click', () => startGame('story'));
+  document.getElementById('btn-story').addEventListener('click', () => setScreen('chapters'));
+  document.getElementById('btn-chapter-1').addEventListener('click', () => startGame('story'));
+  document.getElementById('btn-chapters-back').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-story-levels').addEventListener('click', () => setScreen('story-select'));
   document.getElementById('btn-levels-back').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-maps-back').addEventListener('click', () => setScreen('menu'));
