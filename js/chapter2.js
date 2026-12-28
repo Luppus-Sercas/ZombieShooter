@@ -552,7 +552,8 @@ window.Chapter2 = (function () {
       b.p2UfosWave.push({
         x: ux,
         y: 86 + (i % 2) * 18,
-        shootTimer: 0.9 + i * 1.15,
+        // Orden completamente aleatorio para que disparen desordenadamente
+        shootTimer: 0.55 + Math.random() * 2.1,
         dead: false
       });
     }
@@ -659,8 +660,9 @@ window.Chapter2 = (function () {
       for (let i = 0; i < b.mirrorShots.length; i++) {
         const ms = b.mirrorShots[i];
         if (ms.reflected || ms.dead || ms.locked) continue;
-        const dist = Math.hypot(ms.x - ms.targetX, ms.y - ms.targetY);
-        if (dist <= ms.circleR) {
+        const bulletInCircle = Math.hypot(ms.x - ms.targetX, ms.y - ms.targetY) <= ms.circleR;
+        const cursorInCircle = Math.hypot(mx - ms.targetX, my - ms.targetY) <= ms.circleR;
+        if (bulletInCircle && cursorInCircle) {
           ms.reflected = true;
           reflectedAny = true;
           window.RetroAudio.playHeadshot();
@@ -1053,7 +1055,7 @@ window.Chapter2 = (function () {
             if (u.dead) continue;
             u.shootTimer -= dt;
             if (u.shootTimer <= 0) {
-              u.shootTimer = 2.8;
+              u.shootTimer = 1.65 + Math.random() * 1.95;
               b.mirrorShots.push({
                 startX: u.x, startY: u.y + 8,
                 targetX: W / 2 + (u.x - W / 2) * 0.45, targetY: 196,
