@@ -1046,8 +1046,9 @@ window.Chapter2 = (function () {
         for (const eye of b.eyes) if (eye.hitFlash > 0) eye.hitFlash -= dt;
         b.bossShootTimer -= dt;
         if (b.bossShootTimer <= 0) {
-          b.bossShootTimer = 2.4;
-          spawnProjectile(W / 2, 134, undefined, undefined, 10, 8, '#ff3b4a', 2.4);
+          b.bossShootTimer = 1.15;
+          spawnProjectile(W / 2 - 14, 134, W * (0.2 + Math.random() * 0.35), H - 20, 9, 7, '#ff3b4a', 2.3);
+          spawnProjectile(W / 2 + 14, 134, W * (0.45 + Math.random() * 0.35), H - 20, 9, 7, '#ff3b4a', 2.5);
         }
       } else if (b.phase === 2) {
         if (b.p2Sub === 'ufos') {
