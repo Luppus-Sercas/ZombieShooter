@@ -1052,7 +1052,7 @@ window.Chapter2 = (function () {
                 targetX: W / 2 + (u.x - W / 2) * 0.45, targetY: 196,
                 x: u.x, y: u.y + 8,
                 progress: 0, duration: 1.85,
-                circleR: 14,
+                circleR: 11,
                 sourceUfo: u, fromBoss: false, reflected: false, locked: false, dead: false
               });
             }
@@ -1075,7 +1075,7 @@ window.Chapter2 = (function () {
               targetX: W / 2, targetY: 196,
               x: W / 2, y: 120,
               progress: 0, duration: 1.9,
-              circleR: 10,
+              circleR: 8,
               sourceUfo: null, fromBoss: true, reflected: false, locked: false, dead: false
             });
           }
@@ -1093,7 +1093,8 @@ window.Chapter2 = (function () {
             ms.progress += dt / ms.duration;
             ms.x = ms.startX + (ms.targetX - ms.startX) * ms.progress;
             ms.y = ms.startY + (ms.targetY - ms.startY) * ms.progress;
-            if (ms.progress >= 1) {
+            // La bala atraviesa todo el círculo completo (entrada, centro y salida) antes de impactar
+            if (ms.progress >= 1.12) {
               ms.dead = true;
               const dmg = ms.locked
                 ? (ms.fromBoss ? 32 : 22)
