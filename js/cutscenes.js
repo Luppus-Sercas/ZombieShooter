@@ -100,6 +100,10 @@ window.Cutscenes = (function () {
     if (cb) cb();
   }
 
+  function cancel() {
+    active = null;
+  }
+
   function isActive() {
     return active !== null;
   }
@@ -709,6 +713,7 @@ window.Cutscenes = (function () {
     register,
     start,
     skip,
+    cancel,
     isActive,
     getCurrentText,
     update,

@@ -223,7 +223,7 @@ html, body {
 .cutscene-ui {
   position: absolute;
   inset: 0;
-  z-index: 25;
+  z-index: 35;
   pointer-events: none;
   display: flex;
   flex-direction: column;
@@ -235,10 +235,12 @@ html, body {
 .skip-btn {
   pointer-events: auto;
   position: absolute;
-  top: 46px;
-  right: 10px;
+  top: 56px;
+  right: 12px;
+  z-index: 40;
   border-color: var(--warn);
   color: var(--warn);
+  background: rgba(12, 16, 28, 0.94);
 }
 
 .cutscene-subtitle {

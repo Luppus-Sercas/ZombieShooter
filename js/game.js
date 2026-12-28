@@ -177,6 +177,12 @@
     ui.screenVictory.classList.toggle('hidden', name !== 'victory');
     ui.cutsceneUi.classList.toggle('hidden', name !== 'cutscene');
 
+    if (name !== 'cutscene') {
+      if (window.Cutscenes && window.Cutscenes.cancel) window.Cutscenes.cancel();
+      ui.cutsceneSubtitle.textContent = '';
+      ui.cutsceneSubtitle.classList.add('hidden');
+    }
+
     const inGame = name === 'playing' || name === 'upgrade' || name === 'paused';
     ui.hud.classList.toggle('hidden', !inGame);
     ui.btnPause.classList.toggle('hidden', name !== 'playing' && name !== 'paused');
@@ -1845,6 +1851,13 @@
         window.WeaponSystem.switchWeapon(state.arsenal, 'flamethrower');
         updateHUD();
       }
+    } else if (state.screen === 'cutscene') {
+      if (key === ' ' || key === 'enter') {
+        e.preventDefault();
+        window.Cutscenes.skip();
+      } else if (key === 'escape') {
+        setScreen('menu');
+      }
     } else if (state.screen === 'paused') {
       if (key === 'escape' || key === 'p') {
         setScreen('playing');
@@ -1878,7 +1891,10 @@
   document.getElementById('btn-chapters-back').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-levels-back').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-maps-back').addEventListener('click', () => setScreen('menu'));
-  document.getElementById('btn-skip-cutscene').addEventListener('click', () => window.Cutscenes.skip());
+  document.getElementById('btn-skip-cutscene').addEventListener('click', (e) => {
+    e.stopPropagation();
+    window.Cutscenes.skip();
+  });
   document.getElementById('btn-play').addEventListener('click', () => openMapSelector('normal'));
   document.getElementById('btn-infinite').addEventListener('click', () => openMapSelector('infinite'));
   document.getElementById('btn-rules').addEventListener('click', () => setScreen('rules'));
