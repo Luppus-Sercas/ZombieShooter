@@ -44,6 +44,7 @@
     recWave: document.getElementById('rec-wave'),
     screenMenu: document.getElementById('screen-menu'),
     screenChapters: document.getElementById('screen-chapters'),
+    chaptersTitle: document.getElementById('chapters-title'),
     screenStorySelect: document.getElementById('screen-story-select'),
     storyLevelsGrid: document.getElementById('story-levels-grid'),
     screenMapSelect: document.getElementById('screen-map-select'),
@@ -68,6 +69,7 @@
     currentMapName: '',
     selectedMapId: 'highway',
     pendingMode: 'normal',
+    chapterTarget: 'play', // 'play' | 'levels'
     brokenLamps: {},
     time: 0,
     hp: 100,
@@ -1715,10 +1717,21 @@
   });
 
   /* ---------- BOTONES DE MENÚS ---------- */
-  document.getElementById('btn-story').addEventListener('click', () => setScreen('chapters'));
-  document.getElementById('btn-chapter-1').addEventListener('click', () => startGame('story'));
+  document.getElementById('btn-story').addEventListener('click', () => {
+    state.chapterTarget = 'play';
+    ui.chaptersTitle.textContent = 'MODO HISTORIA';
+    setScreen('chapters');
+  });
+  document.getElementById('btn-story-levels').addEventListener('click', () => {
+    state.chapterTarget = 'levels';
+    ui.chaptersTitle.textContent = '🗺 ELEGIR NIVEL — HISTORIA';
+    setScreen('chapters');
+  });
+  document.getElementById('btn-chapter-1').addEventListener('click', () => {
+    if (state.chapterTarget === 'levels') setScreen('story-select');
+    else startGame('story');
+  });
   document.getElementById('btn-chapters-back').addEventListener('click', () => setScreen('menu'));
-  document.getElementById('btn-story-levels').addEventListener('click', () => setScreen('story-select'));
   document.getElementById('btn-levels-back').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-maps-back').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-skip-cutscene').addEventListener('click', () => window.Cutscenes.skip());
