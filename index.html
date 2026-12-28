@@ -60,6 +60,13 @@
           🎯 HEADSHOT! <span id="headshot-dmg">-56</span>
         </div>
 
+        <!-- Botones de giro para la Estación Espacial Zombi (Oleada 13 Cap. 2) -->
+        <div id="eez-controls" class="eez-controls hidden">
+          <button id="btn-eez-left" class="icon-btn">◀ GIRAR [A]</button>
+          <span id="eez-side-label" class="eez-side-label">FRENTE</span>
+          <button id="btn-eez-right" class="icon-btn">GIRAR [D] ▶</button>
+        </div>
+
         <!-- Barra inferior de armas y munición -->
         <div class="hud-bottom">
           <div id="weapon-slots" class="weapon-slots">
@@ -138,13 +145,23 @@
         </div>
       </div>
 
-      <!-- SELECTOR DE NIVELES DEL MODO HISTORIA -->
+      <!-- SELECTOR DE NIVELES DEL MODO HISTORIA (CAPÍTULO 1) -->
       <div id="screen-story-select" class="overlay hidden">
         <div class="modal-card levels-card">
-          <h2 class="modal-title">🗺 ELEGIR NIVEL — MODO HISTORIA</h2>
+          <h2 class="modal-title">🗺 ELEGIR NIVEL — CAPÍTULO 1</h2>
           <p class="upgrade-sub">EMPIEZA DIRECTO EN CUALQUIER OLEADA CON SUS ARMAS Y MEJORAS:</p>
           <div id="story-levels-grid" class="levels-grid"></div>
           <button id="btn-levels-back" class="pixel-btn secondary" style="margin-top: 14px;">← VOLVER AL MENÚ</button>
+        </div>
+      </div>
+
+      <!-- SELECTOR DE NIVELES DEL CAPÍTULO 2 (20 OLEADAS) -->
+      <div id="screen-ch2-select" class="overlay hidden">
+        <div class="modal-card levels-card">
+          <h2 class="modal-title">🛸 ELEGIR NIVEL — CAPÍTULO 2 (20 OLEADAS)</h2>
+          <p class="upgrade-sub">ELIGE CUALQUIER OLEADA DEL CAPÍTULO 2:</p>
+          <div id="ch2-levels-grid" class="levels-grid"></div>
+          <button id="btn-ch2-levels-back" class="pixel-btn secondary" style="margin-top: 14px;">← VOLVER AL MENÚ</button>
         </div>
       </div>
 
@@ -239,10 +256,13 @@
   <!-- Scripts del juego (ordenados para funcionar también abriendo index.html directamente) -->
   <script src="js/audio.js"></script>
   <script src="js/maps.js"></script>
+  <script src="js/ch2_maps.js"></script>
   <script src="js/sprites.js"></script>
   <script src="js/weapons.js"></script>
   <script src="js/entities.js"></script>
   <script src="js/cutscenes.js"></script>
+  <script src="js/ch2_cutscenes.js"></script>
+  <script src="js/chapter2.js"></script>
   <script src="js/game.js"></script>
 </body>
 </html>

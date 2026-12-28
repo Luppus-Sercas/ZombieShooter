@@ -47,6 +47,11 @@
     chaptersTitle: document.getElementById('chapters-title'),
     screenStorySelect: document.getElementById('screen-story-select'),
     storyLevelsGrid: document.getElementById('story-levels-grid'),
+    screenCh2Select: document.getElementById('screen-ch2-select'),
+    ch2LevelsGrid: document.getElementById('ch2-levels-grid'),
+    eezControls: document.getElementById('eez-controls'),
+    eezSideLabel: document.getElementById('eez-side-label'),
+    weaponSlotsContainer: document.getElementById('weapon-slots'),
     screenMapSelect: document.getElementById('screen-map-select'),
     mapSelectTitle: document.getElementById('map-select-title'),
     mapSelectGrid: document.getElementById('map-select-grid'),
@@ -163,6 +168,7 @@
     ui.screenMenu.classList.toggle('hidden', name !== 'menu');
     ui.screenChapters.classList.toggle('hidden', name !== 'chapters');
     ui.screenStorySelect.classList.toggle('hidden', name !== 'story-select');
+    ui.screenCh2Select.classList.toggle('hidden', name !== 'ch2-select');
     ui.screenMapSelect.classList.toggle('hidden', name !== 'map-select');
     ui.screenRules.classList.toggle('hidden', name !== 'rules');
     ui.screenUpgrade.classList.toggle('hidden', name !== 'upgrade');
@@ -193,6 +199,9 @@
       state.brokenLamps = {};
       state.damageFlash = 0;
       state.bannerTimer = 0;
+      if (window.Chapter2) window.Chapter2.stop();
+      ui.eezControls.classList.add('hidden');
+      ui.weaponSlotsContainer.classList.remove('hidden');
     }
     if (name === 'menu' || name === 'gameover' || name === 'victory' || name === 'cutscene') {
       window.RetroAudio.setMusic('off');
@@ -362,6 +371,109 @@
     } else {
       setScreen('playing');
       startWave(targetWave);
+    }
+  }
+
+  function buildCh2LevelSelector() {
+    if (!window.Chapter2) return;
+    ui.ch2LevelsGrid.innerHTML = '';
+    window.Chapter2.getWaveList().forEach((lvl) => {
+      const btn = document.createElement('button');
+      btn.className = 'level-btn' + (lvl.cls ? ' ' + lvl.cls : '');
+      btn.innerHTML = `
+        <span class="level-num">${lvl.title}</span>
+        <span class="level-desc">${lvl.desc}</span>
+      `;
+      btn.addEventListener('click', () => startChapter2(lvl.wave));
+      ui.ch2LevelsGrid.appendChild(btn);
+    });
+  }
+
+  function startChapter2(targetWave) {
+    window.RetroAudio.ensureContext();
+    state.mode = 'chapter2';
+    state.wave = targetWave || 1;
+    ui.weaponSlotsContainer.classList.add('hidden');
+    setScreen('playing');
+    window.Chapter2.startFromWave(targetWave || 1);
+  }
+
+  function updateCh2HUD() {
+    const s = window.Chapter2.getState();
+    const hpPct = Math.max(0, Math.min(100, (s.hp / s.maxHp) * 100));
+    ui.hpFill.style.width = `${hpPct}%`;
+    ui.hpFill.classList.toggle('low', s.hp <= 30);
+    ui.hpText.textContent = `${s.hp} / ${s.maxHp}`;
+    ui.scoreText.textContent = s.score;
+
+    const wObj = window.Chapter2.CH2_WEAPONS[s.weaponId];
+    ui.weaponNameHud.textContent = wObj ? wObj.name : 'ARMA';
+
+    // Controles EEZ solo en oleada 13
+    ui.eezControls.classList.toggle('hidden', !s.eez);
+    if (s.eez) {
+      ui.eezSideLabel.textContent = s.eez.sideNames[s.eez.side];
+    }
+
+    // Boss Planetta Zombi en oleada 20 (3 corazones)
+    if (s.boss20) {
+      ui.bossHud.classList.remove('hidden');
+      ui.bossPhaseLines.classList.add('hidden');
+      const heartsStr = '❤️'.repeat(s.boss20.hearts) + '🖤'.repeat(Math.max(0, s.boss20.maxHearts - s.boss20.hearts));
+      ui.bossTitle.textContent = `🪐 PLANETTA ZOMBI · ${heartsStr}`;
+      ui.bossHpFill.style.width = `${(s.boss20.hearts / s.boss20.maxHearts) * 100}%`;
+      ui.bossHpText.textContent = `${s.boss20.hearts} / ${s.boss20.maxHearts} CORAZONES`;
+    } else {
+      ui.bossHud.classList.add('hidden');
+    }
+
+    // Etiqueta de oleada
+    if (s.w16 && s.w16.phase === 'sniper') {
+      const secs = Math.max(0, Math.ceil(s.w16.timer));
+      const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+      const ss = String(secs % 60).padStart(2, '0');
+      ui.waveLabel.textContent = `🎯 OL. 16 · ⏱ ${mm}:${ss}`;
+      ui.waveSub.textContent = `ZOMBIS RESTANTES: ${s.enemies.length} / 20`;
+    } else if (s.w16 && s.w16.phase === 'core') {
+      ui.waveLabel.textContent = '🔥 OL. 16 · NÚCLEO EEZ';
+      ui.waveSub.textContent = `NÚCLEO: ${s.w16.coreHp}/${s.w16.coreMaxHp} · CALOR -1 VIDA/s`;
+    } else if (s.bhPhase) {
+      ui.waveLabel.textContent = '🌀 OL. 7 · AGUJEROS NEGROS';
+      ui.waveSub.textContent = `CERRADOS: ${s.bhActiveIdx} / 4 · PULSA LAS TECLAS`;
+    } else if (s.marsCentral) {
+      ui.waveLabel.textContent = 'CAP. 2 · OLEADA 8 / 20';
+      ui.waveSub.textContent = `CENTRAL MARTE: ${s.marsCentral.hitsLeft}/100 TIROS`;
+    } else if (s.boss20) {
+      ui.waveLabel.textContent = 'CAP. 2 · OLEADA 20 / 20';
+      if (s.boss20.phase === 1) ui.waveSub.textContent = 'FASE 1 · DISPARA 5 VECES A CADA OJO ROJO';
+      else if (s.boss20.phase === 2) ui.waveSub.textContent = s.boss20.p2Sub === 'ufos' ? `FASE 2 · ESPEJO · OVNIS: ${s.boss20.p2UfosRemaining}/15` : `FASE 2 · REFLEJA BALAS BOSS: ${s.boss20.p2BossHitsLeft}`;
+      else ui.waveSub.textContent = s.boss20.p3Sub === 'ufos' ? 'FASE 3 · MATA OVNIS EN LA CABEZA' : `FASE 3 · CEREBRO: ${s.boss20.brainHp}/50`;
+    } else {
+      ui.waveLabel.textContent = `CAP. 2 · OLEADA ${s.wave} / 20`;
+      ui.waveSub.textContent = `ENEMIGOS RESTANTES: ${s.toSpawn + s.enemies.length}`;
+    }
+
+    // Munición
+    if (s.weaponId === 'mirror') {
+      ui.ammoText.textContent = 'ESPEJO';
+      ui.reloadBanner.classList.add('hidden');
+      ui.reloadBarWrap.classList.add('hidden');
+    } else if (s.w16 && s.w16.phase === 'sniper') {
+      ui.ammoText.textContent = s.w16.boltCooldown > 0 ? `LÁSER ${s.w16.boltCooldown.toFixed(1)}s` : `${s.ammo} / ${s.maxAmmo}`;
+      ui.reloadBanner.classList.add('hidden');
+      ui.reloadBarWrap.classList.toggle('hidden', s.w16.boltCooldown <= 0);
+      if (s.w16.boltCooldown > 0) {
+        ui.reloadBarFill.style.width = `${((s.w16.boltDuration - s.w16.boltCooldown) / s.w16.boltDuration) * 100}%`;
+      }
+    } else {
+      ui.ammoText.textContent = s.reloading ? 'RECARGANDO...' : `${s.ammo} / ${s.maxAmmo}`;
+      ui.ammoText.classList.toggle('empty', s.ammo === 0 && !s.reloading);
+      ui.reloadBanner.textContent = '¡SIN BALAS! PULSA [R] O CLIC DERECHO PARA RECARGAR';
+      ui.reloadBanner.classList.toggle('hidden', !(s.ammo === 0 && !s.reloading && state.screen === 'playing'));
+      ui.reloadBarWrap.classList.toggle('hidden', !s.reloading);
+      if (s.reloading) {
+        ui.reloadBarFill.style.width = `${((s.reloadDuration - s.reloadTimer) / s.reloadDuration) * 100}%`;
+      }
     }
   }
 
@@ -1246,6 +1358,11 @@
 
     if (state.screen !== 'playing') return;
 
+    if (state.mode === 'chapter2' && window.Chapter2 && window.Chapter2.isActive()) {
+      window.Chapter2.update(dt, state.mouseDown, state.mouseX, state.mouseY);
+      return;
+    }
+
     // Lógica exclusiva de la Oleada 9 de Francotirador (Modo Historia)
     if (state.sniper.active) {
       const sn = state.sniper;
@@ -1464,8 +1581,14 @@
       ctx.translate(-state.mouseX, -state.mouseY);
     }
 
-    if (state.screen === 'menu' || state.screen === 'chapters' || state.screen === 'rules' || state.screen === 'story-select' || state.screen === 'map-select') {
+    if (state.screen === 'menu' || state.screen === 'chapters' || state.screen === 'rules' || state.screen === 'story-select' || state.screen === 'ch2-select' || state.screen === 'map-select') {
       window.Sprites.drawNightHighway(ctx, W, H, state.time);
+      ctx.restore();
+      return;
+    }
+
+    if (state.mode === 'chapter2' && window.Chapter2 && window.Chapter2.isActive()) {
+      window.Chapter2.render(ctx, state.mouseX, state.mouseY);
       ctx.restore();
       return;
     }
@@ -1633,6 +1756,15 @@
     if (state.screen !== 'playing') return;
     window.RetroAudio.ensureContext();
     updateMouseCoords(e);
+    if (state.mode === 'chapter2' && window.Chapter2 && window.Chapter2.isActive()) {
+      if (e.button === 0) {
+        state.mouseDown = true;
+        window.Chapter2.tryFire(state.mouseX, state.mouseY);
+      } else if (e.button === 2) {
+        window.Chapter2.startReload();
+      }
+      return;
+    }
     if (e.button === 0) {
       state.mouseDown = true;
       tryFire();
@@ -1691,6 +1823,10 @@
         setScreen('paused');
         return;
       }
+      if (state.mode === 'chapter2' && window.Chapter2 && window.Chapter2.isActive()) {
+        window.Chapter2.handleKeyDown(key);
+        return;
+      }
       // En la Oleada 9 de Francotirador no se recarga ni se cambia de arma
       if (state.sniper.active) return;
       if (key === 'r') {
@@ -1733,8 +1869,12 @@
   });
   document.getElementById('btn-chapter-2').addEventListener('click', () => {
     window.RetroAudio.ensureContext();
-    playCutscene('chapter2_intro', () => setScreen('menu'));
+    if (state.chapterTarget === 'levels') setScreen('ch2-select');
+    else startChapter2(1);
   });
+  document.getElementById('btn-ch2-levels-back').addEventListener('click', () => setScreen('menu'));
+  document.getElementById('btn-eez-left').addEventListener('click', () => window.Chapter2.rotateEEZ(-1));
+  document.getElementById('btn-eez-right').addEventListener('click', () => window.Chapter2.rotateEEZ(1));
   document.getElementById('btn-chapters-back').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-levels-back').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-maps-back').addEventListener('click', () => setScreen('menu'));
@@ -1752,7 +1892,8 @@
   document.getElementById('btn-resume').addEventListener('click', () => setScreen('playing'));
   document.getElementById('btn-pause-menu').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-retry').addEventListener('click', () => {
-    if (state.mode === 'story') startStoryFromWave(state.wave);
+    if (state.mode === 'chapter2') startChapter2(window.Chapter2.getState().wave || 1);
+    else if (state.mode === 'story') startStoryFromWave(state.wave);
     else startGame(state.mode);
   });
   document.getElementById('btn-gameover-menu').addEventListener('click', () => setScreen('menu'));
@@ -1765,8 +1906,43 @@
   });
 
   /* ---------- INICIALIZACIÓN Y LOOP ---------- */
+  if (window.Chapter2) {
+    window.Chapter2.init({
+      playCutscene: (id, cb) => {
+        playCutscene(id, () => {
+          setScreen('playing');
+          if (cb) cb();
+        });
+      },
+      onGameOver: (reason, score, kills, headshots) => {
+        window.RetroAudio.playGameOver();
+        ui.eezControls.classList.add('hidden');
+        ui.gameoverStats.innerHTML = `
+          <div style="color:#ff5b69;margin-bottom:6px"><strong>${reason}</strong></div>
+          <div>PUNTUACIÓN: <strong>${score}</strong></div>
+          <div>ELIMINADOS: <strong>${kills}</strong></div>
+          <div>HEADSHOTS: <strong>${headshots}</strong></div>
+        `;
+        setScreen('gameover');
+      },
+      onVictory: (score, kills, headshots, hp, maxHp) => {
+        window.RetroAudio.playVictory();
+        ui.eezControls.classList.add('hidden');
+        ui.victoryStats.innerHTML = `
+          <div><strong>¡CAPÍTULO 2 COMPLETADO!</strong></div>
+          <div>PUNTUACIÓN FINAL: <strong>${score}</strong></div>
+          <div>ELIMINADOS: <strong>${kills}</strong></div>
+          <div>HEADSHOTS: <strong>${headshots}</strong></div>
+          <div>VIDA RESTANTE: <strong>${hp} / ${maxHp}</strong></div>
+        `;
+        setScreen('victory');
+      },
+      onUpdateHUD: updateCh2HUD
+    });
+  }
   refreshRecordsUI();
   buildStoryLevelSelector();
+  buildCh2LevelSelector();
   buildMapSelector();
   window.Sprites.drawMenuLogo(logoCanvas);
   if (document.fonts && document.fonts.ready) {
