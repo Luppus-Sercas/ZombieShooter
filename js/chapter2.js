@@ -10,7 +10,7 @@ window.Chapter2 = (function () {
     ship_gun: { id: 'ship_gun', name: '🛸 PISTOLA NAVE', damage: 2, magSize: 22, fireRate: 0.16, reloadTime: 0.65, auto: true, color: '#39ff74' },
     alien_ray: { id: 'alien_ray', name: '⚡ RAYO ALIEN', damage: 6, magSize: 20, fireRate: 0.17, reloadTime: 0.70, auto: false, color: '#4ad8ff' },
     ship_cannon: { id: 'ship_cannon', name: '💥 LANZABALAS', damage: 8, magSize: 26, fireRate: 0.16, reloadTime: 0.75, auto: true, color: '#ffd93b' },
-    space_smg: { id: 'space_smg', name: '⚡ METRALLETA ESPACIAL', damage: 6, magSize: 36, fireRate: 0.09, reloadTime: 0.72, auto: true, color: '#4ad8ff' },
+    space_smg: { id: 'space_smg', name: '⚡ METRALLETA ESPACIAL', damage: 6, magSize: 90, fireRate: 0.085, reloadTime: 0.72, auto: true, color: '#4ad8ff' },
     laser_sniper: { id: 'laser_sniper', name: '🎯 FRANCO LÁSER', damage: 999, magSize: 30, fireRate: 1.5, reloadTime: 0, auto: false, color: '#ff3b6b' },
     mirror: { id: 'mirror', name: '🪞 ESPEJO REFLECTOR', damage: 0, magSize: 0, fireRate: 0.2, reloadTime: 0, auto: false, color: '#a8f4ff' }
   };
@@ -1007,7 +1007,7 @@ window.Chapter2 = (function () {
         t.timer -= dt;
         if (t.timer <= 0) {
           t.timer = 3.0;
-          spawnProjectile(t.x, t.y, undefined, undefined, 9, 7, '#ff4d4d', 2.4);
+          spawnProjectile(t.x, t.y, undefined, undefined, 9, 7, '#ff4d4d', 1.35);
         }
       }
     }
@@ -1188,7 +1188,7 @@ window.Chapter2 = (function () {
             bt.timer -= dt;
             if (bt.timer <= 0) {
               bt.timer = 2.0;
-              spawnProjectile(bt.x, bt.y, undefined, undefined, 8, 6, '#ff4d94', 2.4);
+              spawnProjectile(bt.x, bt.y, undefined, undefined, 8, 6, '#ff4d94', 1.45);
             }
           }
         }
