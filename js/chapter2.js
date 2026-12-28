@@ -23,7 +23,7 @@ window.Chapter2 = (function () {
     { wave: 5, title: 'OL. 5 · ESPACIO LANZABALAS', desc: 'Lanzabalas (8 dmg) · OVNIs 16 HP' },
     { wave: 6, title: 'OL. 6 · CERCA DE MARTE', desc: 'Aproximación a Marte' },
     { wave: 7, title: 'OL. 7 · AGUJEROS NEGROS', desc: 'Naves enemigas + 4 Agujeros Negros (teclas)' },
-    { wave: 8, title: 'OL. 8 · CENTRAL MARTE', desc: '300 tiros a la Central · 6 Torretas (2s)' },
+    { wave: 8, title: 'OL. 8 · CENTRAL MARTE', desc: '300 tiros a la Central · 6 Torretas (4s)' },
     { wave: 9, title: 'OL. 9 · VACÍO OSCURO I', desc: 'Espacio oscuro · Poca visibilidad' },
     { wave: 10, title: 'OL. 10 · VACÍO OSCURO II', desc: 'Espacio oscuro · OVNIs ocultos' },
     { wave: 11, title: 'OL. 11 · VACÍO OSCURO III', desc: 'Espacio oscuro · Mayor peligro' },
@@ -287,7 +287,7 @@ window.Chapter2 = (function () {
           { x: W - 40, y: 146, timer: 3.8 }
         ]
       };
-      setBanner('CAP. 2 · OLEADA 8/20', 'DISPARA 300 VECES A LA CENTRAL · 6 TORRETAS (2s)', 3.0);
+      setBanner('CAP. 2 · OLEADA 8/20', 'DISPARA 300 VECES A LA CENTRAL · 6 TORRETAS (4s)', 3.0);
     } else if (waveNum >= 9 && waveNum <= 12) {
       st.mapId = 'dark_void';
       equipWeapon('ship_cannon');
@@ -1006,7 +1006,7 @@ window.Chapter2 = (function () {
       for (const t of st.marsCentral.turrets) {
         t.timer -= dt;
         if (t.timer <= 0) {
-          t.timer = 2.0;
+          t.timer = 4.0;
           spawnProjectile(t.x, t.y, undefined, undefined, 9, 7, '#ff4d4d', 1.35);
         }
       }
@@ -1187,7 +1187,7 @@ window.Chapter2 = (function () {
           for (const bt of b.brainTurrets) {
             bt.timer -= dt;
             if (bt.timer <= 0) {
-              bt.timer = 1.0;
+              bt.timer = 3.0;
               spawnProjectile(bt.x, bt.y, undefined, undefined, 8, 6, '#ff4d94', 1.45);
             }
           }
