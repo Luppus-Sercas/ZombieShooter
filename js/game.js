@@ -448,7 +448,7 @@
       ui.waveSub.textContent = `CERRADOS: ${s.bhActiveIdx} / 4 · PULSA LAS TECLAS`;
     } else if (s.marsCentral) {
       ui.waveLabel.textContent = 'CAP. 2 · OLEADA 8 / 20';
-      ui.waveSub.textContent = `CENTRAL MARTE: ${s.marsCentral.hitsLeft}/100 TIROS`;
+      ui.waveSub.textContent = `CENTRAL MARTE: ${s.marsCentral.hitsLeft}/${s.marsCentral.maxHits} TIROS`;
     } else if (s.boss20) {
       ui.waveLabel.textContent = 'CAP. 2 · OLEADA 20 / 20';
       if (s.boss20.phase === 1) ui.waveSub.textContent = 'FASE 1 · DISPARA 20 VECES A CADA OJO ROJO';
