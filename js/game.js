@@ -33,6 +33,7 @@
     reloadBanner: document.getElementById('reload-banner'),
     headshotBanner: document.getElementById('headshot-banner'),
     headshotDmg: document.getElementById('headshot-dmg'),
+    upgradesPanel: document.getElementById('upgrades-panel'),
     weaponNameHud: document.getElementById('weapon-name-hud'),
     ammoText: document.getElementById('ammo-text'),
     reloadBarWrap: document.getElementById('reload-bar-wrap'),
@@ -207,6 +208,7 @@
       state.bannerTimer = 0;
       if (window.Chapter2) window.Chapter2.stop();
       ui.eezControls.classList.add('hidden');
+      ui.upgradesPanel.classList.add('hidden');
       ui.weaponSlotsContainer.classList.remove('hidden');
     }
     if (name === 'menu' || name === 'gameover' || name === 'victory' || name === 'cutscene') {
@@ -404,8 +406,26 @@
     window.Chapter2.startFromWave(targetWave || 1);
   }
 
+  function renderUpgradesPanel(damageMult, magMult, reloadMult) {
+    const tags = [];
+    const dmgPct = Math.round((damageMult - 1) * 100);
+    const magPct = Math.round((magMult - 1) * 100);
+    const relPct = Math.round((1 - reloadMult) * 100);
+    if (dmgPct > 0) tags.push(`<div class="upgrade-tag dmg">🎯 +${dmgPct}% DAÑO</div>`);
+    if (magPct > 0) tags.push(`<div class="upgrade-tag mag">🔋 +${magPct}% BALAS</div>`);
+    if (relPct > 0) tags.push(`<div class="upgrade-tag rel">⚡ +${relPct}% RECARGA</div>`);
+    if (tags.length === 0) {
+      ui.upgradesPanel.classList.add('hidden');
+      ui.upgradesPanel.innerHTML = '';
+    } else {
+      ui.upgradesPanel.innerHTML = tags.join('');
+      ui.upgradesPanel.classList.remove('hidden');
+    }
+  }
+
   function updateCh2HUD() {
     const s = window.Chapter2.getState();
+    renderUpgradesPanel(s.damageMult, s.magMult, s.reloadMult);
     const hpPct = Math.max(0, Math.min(100, (s.hp / s.maxHp) * 100));
     ui.hpFill.style.width = `${hpPct}%`;
     ui.hpFill.classList.toggle('low', s.hp <= 30);
@@ -1258,6 +1278,7 @@
   /* ---------- ACTUALIZACIÓN DEL HUD ---------- */
   function updateHUD() {
     const hpPct = Math.max(0, Math.min(100, (state.hp / state.maxHp) * 100));
+    renderUpgradesPanel(state.arsenal.damageMult, state.arsenal.magMult, state.arsenal.reloadMult);
     ui.hpFill.style.width = `${hpPct}%`;
     ui.hpFill.classList.toggle('low', state.hp <= 30);
     ui.hpText.textContent = `${state.hp} / ${state.maxHp}`;
