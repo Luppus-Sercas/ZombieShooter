@@ -121,8 +121,8 @@ window.Chapter2 = (function () {
 
   function applyCh2WaveUpgrade(completedWave) {
     if ([1, 2, 7, 8, 13, 14, 19].includes(completedWave)) {
-      st.damageMult = +(st.damageMult + 0.15).toFixed(2);
-      return '⭐ +15% DAÑO';
+      st.damageMult = +(st.damageMult + 0.25).toFixed(2);
+      return '⭐ +25% DAÑO';
     }
     if ([3, 4, 9, 10, 15, 16].includes(completedWave)) {
       st.magMult = +(st.magMult + 0.25).toFixed(2);
@@ -136,7 +136,8 @@ window.Chapter2 = (function () {
   }
 
   function getEffectiveDamage(w) {
-    return Math.max(1, Math.round(w.damage * st.damageMult));
+    const waveBonus = Math.floor((st.wave - 1) / 3);
+    return Math.max(1, Math.round((w.damage + waveBonus) * st.damageMult));
   }
 
   function getEffectiveMag(w) {
@@ -427,7 +428,7 @@ window.Chapter2 = (function () {
     if (callbacks && callbacks.onUpdateHUD) callbacks.onUpdateHUD();
   }
 
-  function createUfoEnemy(hp, isElite, shoots, shootInterval, bulletDmg, eezSide) {
+  function createUfoEnemy(hp, isElite, shoots, shootInterval, bulletDmg, eezSide, ufoLevel) {
     // Si no sale de las puertas de la EEZ, entra desde TODOS los lados (izquierda, derecha o arriba)
     let startSide = 0; // 0: arriba, -1: izquierda, 1: derecha
     let startLane = (Math.random() - 0.5) * 1.65;
@@ -446,6 +447,7 @@ window.Chapter2 = (function () {
     }
     return {
       kind: 'ufo',
+      level: ufoLevel || Math.max(1, st.wave),
       isElite: !!isElite,
       hp,
       maxHp: hp,
@@ -504,25 +506,26 @@ window.Chapter2 = (function () {
 
   function spawnWaveEnemy() {
     const w = st.wave;
-    if (w === 1 || w === 2) {
-      const elite = Math.random() < (w === 1 ? 0.28 : 0.42);
-      st.enemies.push(createUfoEnemy(elite ? 8 : 4, elite, true, 3.0, 6));
+    const ufoDmg = Math.min(13, 5 + Math.floor(w / 3));
+    if (w === 1) {
+      const elite = Math.random() < 0.28;
+      st.enemies.push(createUfoEnemy(elite ? 8 : 4, elite, true, 3.0, ufoDmg, null, 1));
+    } else if (w === 2) {
+      const elite = Math.random() < 0.42;
+      st.enemies.push(createUfoEnemy(elite ? 10 : 6, elite, true, 3.0, ufoDmg, null, 2));
     } else if (w === 3 || w === 4) {
-      const e = createGroundEnemy(w === 3 ? 12 : 18);
+      const e = createGroundEnemy(w === 3 ? 14 : 22);
       if (w === 4) e.laneX = (Math.random() - 0.5) * 0.42; // salen de la central lunar
       st.enemies.push(e);
-    } else if (w === 5 || w === 6) {
-      st.enemies.push(createUfoEnemy(16, Math.random() < 0.4, true, 3.0, 7));
-    } else if (w === 7) {
-      st.enemies.push(createUfoEnemy(16, Math.random() < 0.35, true, 3.0, 8));
-    } else if (w >= 9 && w <= 12) {
-      st.enemies.push(createUfoEnemy(16 + (w - 9) * 4, Math.random() < 0.45, true, 3.0, 7));
+    } else if (w === 5 || w === 6 || w === 7 || (w >= 9 && w <= 12) || w === 17 || w === 18) {
+      const elite = Math.random() < Math.min(0.6, 0.32 + w * 0.015);
+      const baseHp = 6 + w * 2; // Ol.5: 16, Ol.6: 18, Ol.7: 20, Ol.9: 24, Ol.12: 30, Ol.17: 40, Ol.18: 42
+      const hp = elite ? Math.round(baseHp * 1.45) : baseHp;
+      st.enemies.push(createUfoEnemy(hp, elite, true, 3.0, ufoDmg, null, w));
     } else if (w === 14 || w === 15) {
-      st.enemies.push(createGroundEnemy(w === 14 ? 24 : 30));
-    } else if (w === 17 || w === 18) {
-      st.enemies.push(createUfoEnemy(24, Math.random() < 0.5, true, 3.0, 7));
+      st.enemies.push(createGroundEnemy(w === 14 ? 28 : 36));
     } else if (w === 19) {
-      st.enemies.push(createGroundEnemy(30));
+      st.enemies.push(createGroundEnemy(46));
     }
   }
 
@@ -1342,12 +1345,18 @@ window.Chapter2 = (function () {
     ctx.fillRect(x - Math.floor(w * 0.35), y, Math.max(2, Math.floor(4 * s)), Math.max(2, Math.floor(3 * s)));
     ctx.fillRect(x + Math.floor(w * 0.25), y, Math.max(2, Math.floor(4 * s)), Math.max(2, Math.floor(3 * s)));
 
-    // Barra de vida
+    // Barra de vida y nivel de la nave zombi
     const bw = Math.max(18, Math.floor(32 * s));
     ctx.fillStyle = '#090d16';
     ctx.fillRect(x - bw / 2 - 1, y - Math.floor(17 * s) - 1, bw + 2, 5);
     ctx.fillStyle = e.isElite ? '#d05cff' : '#39e56a';
     ctx.fillRect(x - bw / 2, y - Math.floor(17 * s), Math.ceil(bw * Math.max(0, e.hp / e.maxHp)), 3);
+    if (e.level) {
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 5px "Press Start 2P", monospace';
+      ctx.fillStyle = e.isElite ? '#f09dff' : '#cfe0ff';
+      ctx.fillText(`NV.${e.level}`, x, y - Math.floor(19 * s));
+    }
   }
 
   function render(ctx, mx, my) {
