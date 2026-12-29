@@ -506,21 +506,21 @@ window.Chapter2 = (function () {
     const w = st.wave;
     if (w === 1 || w === 2) {
       const elite = Math.random() < (w === 1 ? 0.28 : 0.42);
-      st.enemies.push(createUfoEnemy(elite ? 8 : 4, elite, false));
+      st.enemies.push(createUfoEnemy(elite ? 8 : 4, elite, true, 3.0, 6));
     } else if (w === 3 || w === 4) {
       const e = createGroundEnemy(w === 3 ? 12 : 18);
       if (w === 4) e.laneX = (Math.random() - 0.5) * 0.42; // salen de la central lunar
       st.enemies.push(e);
     } else if (w === 5 || w === 6) {
-      st.enemies.push(createUfoEnemy(16, Math.random() < 0.4, false));
+      st.enemies.push(createUfoEnemy(16, Math.random() < 0.4, true, 3.0, 7));
     } else if (w === 7) {
-      st.enemies.push(createUfoEnemy(16, Math.random() < 0.35, true, 2.5, 8));
+      st.enemies.push(createUfoEnemy(16, Math.random() < 0.35, true, 3.0, 8));
     } else if (w >= 9 && w <= 12) {
-      st.enemies.push(createUfoEnemy(16 + (w - 9) * 4, Math.random() < 0.45, false));
+      st.enemies.push(createUfoEnemy(16 + (w - 9) * 4, Math.random() < 0.45, true, 3.0, 7));
     } else if (w === 14 || w === 15) {
       st.enemies.push(createGroundEnemy(w === 14 ? 24 : 30));
     } else if (w === 17 || w === 18) {
-      st.enemies.push(createUfoEnemy(24, Math.random() < 0.5, true, 2.8, 7));
+      st.enemies.push(createUfoEnemy(24, Math.random() < 0.5, true, 3.0, 7));
     } else if (w === 19) {
       st.enemies.push(createGroundEnemy(30));
     }
@@ -1155,7 +1155,7 @@ window.Chapter2 = (function () {
           if (b.p3UfosToSpawn > 0) {
             st.spawnTimer -= dt;
             if (st.spawnTimer <= 0) {
-              st.enemies.push(createUfoEnemy(16, true, true, 2.5, 8));
+              st.enemies.push(createUfoEnemy(16, true, true, 3.0, 8));
               b.p3UfosToSpawn--;
               st.spawnTimer = 1.05;
             }
