@@ -5,6 +5,7 @@
 (function () {
   const STORAGE_KEY = 'zombieShooter_records_v1';
   const NORMAL_MAX_WAVES = 10;
+  const CH2_SPACE_MAPS = new Set(['space_moon_far', 'space_mars_near', 'dark_void', 'space_zplanet_near']);
 
   const canvas = document.getElementById('game-canvas');
   const ctx = canvas.getContext('2d');
@@ -1511,7 +1512,7 @@
           laneX = (Math.random() - 0.5) * 0.58;
         }
         const z = window.Entities.createZombie(level, laneX);
-        if ((state.mode === 'normal' || state.mode === 'infinite') && state.mapPack === 'ch2') {
+        if ((state.mode === 'normal' || state.mode === 'infinite') && state.mapPack === 'ch2' && CH2_SPACE_MAPS.has(state.currentMapId)) {
           z.isUfo = true;
           z.shootTimer = 1.6 + Math.random() * 1.8;
         }
@@ -1533,7 +1534,7 @@
           const lvl = state.boss.isStoryBoss ? (3 + Math.floor(Math.random() * 3)) : 5;
           const z = window.Entities.createZombie(Math.min(5, lvl), lane);
           z.z = 0.24;
-          if (state.boss.isPlanettaBoss) {
+          if (state.boss.isPlanettaBoss && CH2_SPACE_MAPS.has(state.currentMapId)) {
             z.isUfo = true;
             z.shootTimer = 1.8 + Math.random() * 1.4;
           }
