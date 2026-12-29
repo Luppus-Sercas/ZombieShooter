@@ -172,15 +172,17 @@ window.WeaponSystem = (function () {
   }
 
   // Genera 3 mejoras variadas al completar una oleada
-  function getUpgradeChoices(arsenal, playerHp, maxHp, completedWave) {
+  function getUpgradeChoices(arsenal, playerHp, maxHp, completedWave, isCh2Pack) {
     const pool = [];
 
     if (!arsenal.weapons.shotgun.unlocked && completedWave >= 2) {
       pool.push({
         id: 'unlock_shotgun',
         icon: '💥',
-        name: 'DESBLOQUEAR ESCOPETA',
-        desc: 'Dispara 5 perdigones a la vez. ¡Brutal de cerca! (Tecla 2)',
+        name: isCh2Pack ? 'DESBLOQUEAR LANZABALAS' : 'DESBLOQUEAR ESCOPETA',
+        desc: isCh2Pack
+          ? 'Doble cañón espacial pesado de gran potencia. (Tecla 2)'
+          : 'Dispara 5 perdigones a la vez. ¡Brutal de cerca! (Tecla 2)',
         isWeapon: true,
         apply: () => {
           arsenal.weapons.shotgun.unlocked = true;
@@ -193,9 +195,11 @@ window.WeaponSystem = (function () {
     if (!arsenal.weapons.smg.unlocked && completedWave >= 4) {
       pool.push({
         id: 'unlock_smg',
-        icon: '🔥',
-        name: 'DESBLOQUEAR METRALLETA',
-        desc: 'Disparo automático rápido con 28 balas. (Tecla 3)',
+        icon: isCh2Pack ? '⚡' : '🔥',
+        name: isCh2Pack ? 'DESBLOQUEAR METRALLETA ESPACIAL' : 'DESBLOQUEAR METRALLETA',
+        desc: isCh2Pack
+          ? 'Ráfaga automática de plasma cian/magenta. (Tecla 3)'
+          : 'Disparo automático rápido con 28 balas. (Tecla 3)',
         isWeapon: true,
         apply: () => {
           arsenal.weapons.smg.unlocked = true;

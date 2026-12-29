@@ -761,11 +761,13 @@
       ? '¡OLEADA 10 SUPERADA! PREPÁRATE PARA EL BOSS'
       : `¡OLEADA ${state.wave} COMPLETADA!`;
 
+    const isCh2Pack = (state.mode === 'normal' || state.mode === 'infinite') && state.mapPack === 'ch2';
     const choices = window.WeaponSystem.getUpgradeChoices(
       state.arsenal,
       state.hp,
       state.maxHp,
-      state.wave
+      state.wave,
+      isCh2Pack
     );
 
     ui.upgradeOptions.innerHTML = '';
@@ -1376,10 +1378,23 @@
         : `ZOMBIES NIVEL ${level} · RESTANTES: ${remaining}`;
     }
 
-    // Armas y munición
+    // Armas y munición (nombres espaciales si juegas en mapas del Capítulo 2)
     const w = window.WeaponSystem.getCurrent(state.arsenal);
     const maxMag = window.WeaponSystem.getEffectiveMag(state.arsenal, w);
-    ui.weaponNameHud.textContent = w.name;
+    const useCh2Weapons = (state.mode === 'normal' || state.mode === 'infinite') && state.mapPack === 'ch2';
+    const ch2Names = {
+      pistol: CH2_SPACE_MAPS.has(state.currentMapId) ? '🛸 PISTOLA NAVE' : '⚡ RAYO ALIEN',
+      shotgun: '💥 LANZABALAS',
+      smg: '⚡ METRALLETA ESP.',
+      flamethrower: '🔥 LANZALLAMAS'
+    };
+    const ch1Names = {
+      pistol: 'PISTOLA',
+      shotgun: 'ESCOPETA',
+      smg: 'METRALLETA',
+      flamethrower: '🔥 LANZALLAMAS'
+    };
+    ui.weaponNameHud.textContent = useCh2Weapons ? ch2Names[w.id] : w.name;
     ui.ammoText.textContent = state.arsenal.reloading ? 'RECARGANDO...' : `${w.ammo} / ${maxMag}`;
     ui.ammoText.classList.toggle('empty', w.ammo === 0 && !state.arsenal.reloading);
 
@@ -1399,6 +1414,8 @@
     ui.weaponSlots.forEach((slot) => {
       const id = slot.dataset.weapon;
       const weaponObj = state.arsenal.weapons[id];
+      const nameEl = slot.querySelector('.slot-name');
+      if (nameEl) nameEl.textContent = useCh2Weapons ? ch2Names[id] : ch1Names[id];
       if (id === 'flamethrower') {
         slot.classList.toggle('hidden', !weaponObj.unlocked);
       } else {
@@ -1781,11 +1798,17 @@
         const reloadProg = state.arsenal.reloading
           ? 1 - state.arsenal.reloadTimer / state.arsenal.reloadDuration
           : 0;
+        let visualWeaponId = state.arsenal.currentId;
+        if ((state.mode === 'normal' || state.mode === 'infinite') && state.mapPack === 'ch2') {
+          if (visualWeaponId === 'pistol') visualWeaponId = CH2_SPACE_MAPS.has(state.currentMapId) ? 'ship_gun' : 'alien_ray';
+          else if (visualWeaponId === 'shotgun') visualWeaponId = 'ship_cannon';
+          else if (visualWeaponId === 'smg') visualWeaponId = 'space_smg';
+        }
         window.Sprites.drawFirstPersonWeapon(
           ctx,
           W,
           H,
-          state.arsenal.currentId,
+          visualWeaponId,
           state.arsenal.recoil,
           reloadProg,
           state.arsenal.muzzleFlash,
