@@ -908,6 +908,28 @@
     }
   }
 
+  function getEffectiveWeaponProfile(w) {
+    const isCh2Pack = (state.mode === 'normal' || state.mode === 'infinite') && state.mapPack === 'ch2';
+    if (isCh2Pack) {
+      if (w.id === 'pistol') {
+        if (CH2_SPACE_MAPS.has(state.currentMapId)) {
+          // Pistola Nave: mantener pulsado, disparo rápido continuo como en Cap. 2
+          return { auto: true, fireRate: 0.16, pellets: 1, spread: 3, damageScale: 0.85, sfx: 'smg' };
+        }
+        // Rayo Alien: semiautomático como una pistola
+        return { auto: false, fireRate: 0.18, pellets: 1, spread: 0, damageScale: 1, sfx: 'pistol' };
+      }
+      if (w.id === 'shotgun') {
+        // Lanzabalas: mantener pulsado, 1 disparo potente y rápido como en Cap. 2
+        return { auto: true, fireRate: 0.16, pellets: 1, spread: 5, damageScale: 1.9, sfx: 'shotgun' };
+      }
+      if (w.id === 'smg') {
+        return { auto: true, fireRate: 0.09, pellets: 1, spread: 6, damageScale: 1, sfx: 'smg' };
+      }
+    }
+    return { auto: w.auto, fireRate: w.fireRate, pellets: w.pellets, spread: w.spread, damageScale: 1, sfx: w.id };
+  }
+
   function tryFire() {
     if (state.screen !== 'playing') return;
     if (state.sniper.active) {
@@ -916,6 +938,7 @@
     }
     const arsenal = state.arsenal;
     const w = window.WeaponSystem.getCurrent(arsenal);
+    const prof = getEffectiveWeaponProfile(w);
 
     if (arsenal.reloading || arsenal.fireCooldown > 0) return;
 
@@ -928,13 +951,13 @@
     }
 
     w.ammo--;
-    arsenal.fireCooldown = w.fireRate;
+    arsenal.fireCooldown = prof.fireRate;
     arsenal.recoil = 1;
     arsenal.muzzleFlash = 0.065;
-    state.screenShake = Math.max(state.screenShake, w.id === 'shotgun' ? 4 : 1.8);
-    window.RetroAudio.playShoot(w.id);
+    state.screenShake = Math.max(state.screenShake, w.id === 'shotgun' ? 3.2 : 1.8);
+    window.RetroAudio.playShoot(prof.sfx);
 
-    const baseDamage = window.WeaponSystem.getEffectiveDamage(arsenal, w);
+    const baseDamage = Math.round(window.WeaponSystem.getEffectiveDamage(arsenal, w) * prof.damageScale);
 
     // Daño continuo en área del Lanzallamas (exclusivo oleada 9)
     if (w.isFlamethrower) {
@@ -950,12 +973,12 @@
     let anyHit = false;
     let anyHeadshot = false;
 
-    for (let p = 0; p < w.pellets; p++) {
+    for (let p = 0; p < prof.pellets; p++) {
       let sx = state.mouseX;
       let sy = state.mouseY;
-      if (w.spread > 0) {
+      if (prof.spread > 0) {
         const angle = Math.random() * Math.PI * 2;
-        const rad = Math.random() * w.spread;
+        const rad = Math.random() * prof.spread;
         sx += Math.cos(angle) * rad;
         sy += Math.sin(angle) * rad;
       }
@@ -1500,9 +1523,9 @@
 
     window.WeaponSystem.update(state.arsenal, dt);
 
-    // Disparo automático si mantienes pulsado con la Metralleta
+    // Disparo automático si mantienes pulsado con armas automáticas (incluye Pistola Nave y Lanzabalas en mapas Cap. 2)
     const currentWeapon = window.WeaponSystem.getCurrent(state.arsenal);
-    if (state.mouseDown && currentWeapon.auto) {
+    if (state.mouseDown && getEffectiveWeaponProfile(currentWeapon).auto) {
       tryFire();
     }
 
