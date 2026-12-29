@@ -1552,6 +1552,14 @@
           laneX = (Math.random() - 0.5) * 0.58;
         }
         const z = window.Entities.createZombie(level, laneX);
+        // En Modo Normal se hacen progresivamente más fuertes cada oleada
+        if (state.mode === 'normal' && state.wave > 1) {
+          const waveScale = 1 + (state.wave - 1) * 0.12;
+          z.maxHp = Math.round(z.maxHp * waveScale);
+          z.hp = z.maxHp;
+          z.biteDamage += Math.floor(state.wave / 2);
+          z.speed += Math.min(0.035, (state.wave - 1) * 0.004);
+        }
         if ((state.mode === 'normal' || state.mode === 'infinite') && state.mapPack === 'ch2' && CH2_SPACE_MAPS.has(state.currentMapId)) {
           z.isUfo = true;
           z.shootTimer = 1.6 + Math.random() * 1.8;

@@ -4,9 +4,9 @@
 
 window.Entities = (function () {
   function getZombieMaxHp(level) {
-    const table = [50, 85, 130, 185, 250];
+    const table = [55, 110, 185, 280, 400];
     if (level <= table.length) return table[level - 1];
-    return 250 + (level - 5) * 75;
+    return 400 + (level - 5) * 120;
   }
 
   function createZombie(level, laneX) {
