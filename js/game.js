@@ -53,6 +53,8 @@
     eezControls: document.getElementById('eez-controls'),
     eezSideLabel: document.getElementById('eez-side-label'),
     weaponSlotsContainer: document.getElementById('weapon-slots'),
+    screenMapChapters: document.getElementById('screen-map-chapters'),
+    mapChaptersTitle: document.getElementById('map-chapters-title'),
     screenMapSelect: document.getElementById('screen-map-select'),
     mapSelectTitle: document.getElementById('map-select-title'),
     mapSelectGrid: document.getElementById('map-select-grid'),
@@ -74,6 +76,7 @@
     currentMapId: 'highway',
     currentMapName: '',
     selectedMapId: 'highway',
+    mapPack: 'ch1', // 'ch1' | 'ch2'
     pendingMode: 'normal',
     chapterTarget: 'play', // 'play' | 'levels'
     brokenLamps: {},
@@ -170,6 +173,7 @@
     ui.screenChapters.classList.toggle('hidden', name !== 'chapters');
     ui.screenStorySelect.classList.toggle('hidden', name !== 'story-select');
     ui.screenCh2Select.classList.toggle('hidden', name !== 'ch2-select');
+    ui.screenMapChapters.classList.toggle('hidden', name !== 'map-chapters');
     ui.screenMapSelect.classList.toggle('hidden', name !== 'map-select');
     ui.screenRules.classList.toggle('hidden', name !== 'rules');
     ui.screenUpgrade.classList.toggle('hidden', name !== 'upgrade');
@@ -275,16 +279,25 @@
     }
   }
 
-  function openMapSelector(mode) {
+  function openMapChapterPicker(mode) {
     state.pendingMode = mode;
-    ui.mapSelectTitle.textContent = mode === 'infinite'
-      ? '🗺 ELEGIR MAPA — MODO INFINITO'
-      : '🗺 ELEGIR MAPA — MODO NORMAL';
+    ui.mapChaptersTitle.textContent = mode === 'infinite'
+      ? '🗺 MAPAS — MODO INFINITO'
+      : '🗺 MAPAS — MODO NORMAL';
+    setScreen('map-chapters');
+  }
+
+  function openMapSelector(pack) {
+    state.mapPack = pack;
+    buildMapSelector(pack);
+    const modeLabel = state.pendingMode === 'infinite' ? 'MODO INFINITO' : 'MODO NORMAL';
+    const packLabel = pack === 'ch2' ? 'CAPÍTULO 2' : 'CAPÍTULO 1';
+    ui.mapSelectTitle.textContent = `🗺 ${packLabel} — ${modeLabel}`;
     setScreen('map-select');
   }
 
-  function buildMapSelector() {
-    const maps = [
+  function buildMapSelector(pack) {
+    const ch1Maps = [
       { id: 'highway', title: '🛣 CARRETERA NOCTURNA', desc: 'Mapa clásico nocturno', cls: 'sniper-level' },
       { id: 'house', title: '🏠 TU CASA', desc: 'Salón nocturno con puerta abierta' },
       { id: 'ruined_street', title: '🧱 CALLE EN RUINAS', desc: 'Edificios destruidos y pared rota' },
@@ -296,15 +309,31 @@
       { id: 'lab_entrance', title: '🚨 ENTRADA DEL LABORATORIO', desc: 'Complejo científico con alarma' },
       { id: 'laboratory', title: '🧪 LABORATORIO SECRETO', desc: 'Interior del laboratorio', cls: 'boss-level' }
     ];
+    const ch2Maps = [
+      { id: 'space_moon_far', title: '🌙 ESPACIO (LUNA)', desc: 'OVNIs zombi que disparan cada 3s', cls: 'sniper-level' },
+      { id: 'moon_surface', title: '🌑 SUPERFICIE LUNAR', desc: 'La Luna con Marte al fondo' },
+      { id: 'moon_central', title: '🏭 CENTRAL LUNAR', desc: 'Base zombi en la Luna' },
+      { id: 'space_mars_near', title: '🔴 ÓRBITA DE MARTE', desc: 'Espacio rojo cerca de Marte' },
+      { id: 'mars_central', title: '🌋 SUPERFICIE DE MARTE', desc: 'Desierto rojo marciano' },
+      { id: 'dark_void', title: '🌌 VACÍO OSCURO', desc: 'Espacio profundo con pocas estrellas' },
+      { id: 'eez_interior_1', title: '🛸 INTERIOR EEZ I', desc: 'Pasillos de la estación espacial' },
+      { id: 'eez_core', title: '⚡ SALA DEL NÚCLEO', desc: 'Núcleo de energía de la EEZ' },
+      { id: 'space_zplanet_near', title: '🪐 ÓRBITA PLANETA ZOMBI', desc: 'Planeta alienígena verde al fondo' },
+      { id: 'zombie_planet', title: '☣️ PLANETA ZOMBI', desc: 'Superficie del origen zombi', cls: 'boss-level' }
+    ];
+    const list = pack === 'ch2' ? ch2Maps : ch1Maps;
     ui.mapSelectGrid.innerHTML = '';
-    maps.forEach((m) => {
+    list.forEach((m) => {
       const btn = document.createElement('button');
       btn.className = 'level-btn' + (m.cls ? ' ' + m.cls : '');
       btn.innerHTML = `
         <span class="level-num">${m.title}</span>
         <span class="level-desc">${m.desc}</span>
       `;
-      btn.addEventListener('click', () => startGame(state.pendingMode, m.id));
+      btn.addEventListener('click', () => {
+        state.mapPack = pack;
+        startGame(state.pendingMode, m.id);
+      });
       ui.mapSelectGrid.appendChild(btn);
     });
   }
@@ -651,9 +680,16 @@
     } else {
       window.WeaponSystem.setWave9Flamethrower(state.arsenal, true);
       state.boss = window.Entities.createBoss(W, H, false);
-      ui.bossTitle.textContent = '☠️ JEFE FINAL: SEÑOR DE LA CARRETERA ☠️';
-      ui.bossPhaseLines.classList.add('hidden');
-      showBanner('¡JEFE FINAL!', 'INVOCA ZOMBIES NIVEL 5 · ¡APUNTA A LA CABEZA!', 2.8);
+      if (state.mapPack === 'ch2') {
+        state.boss.isPlanettaBoss = true;
+        ui.bossTitle.textContent = '🪐 JEFE FINAL: PLANETTA ZOMBI 🪐';
+        ui.bossPhaseLines.classList.add('hidden');
+        showBanner('🪐 ¡PLANETTA ZOMBI!', '¡DISPARA A SUS OJOS ROJOS PARA DOBLE DAÑO!', 2.9);
+      } else {
+        ui.bossTitle.textContent = '☠️ JEFE FINAL: SEÑOR DE LA CARRETERA ☠️';
+        ui.bossPhaseLines.classList.add('hidden');
+        showBanner('¡JEFE FINAL!', 'INVOCA ZOMBIES NIVEL 5 · ¡APUNTA A LA CABEZA!', 2.8);
+      }
     }
 
     ui.bossHud.classList.remove('hidden');
@@ -1474,7 +1510,12 @@
           level = state.wave === 1 ? (Math.random() < 0.35 ? 2 : 1) : (Math.random() < 0.75 ? 2 : 1);
           laneX = (Math.random() - 0.5) * 0.58;
         }
-        state.zombies.push(window.Entities.createZombie(level, laneX));
+        const z = window.Entities.createZombie(level, laneX);
+        if ((state.mode === 'normal' || state.mode === 'infinite') && state.mapPack === 'ch2') {
+          z.isUfo = true;
+          z.shootTimer = 1.6 + Math.random() * 1.8;
+        }
+        state.zombies.push(z);
         state.zombiesToSpawn--;
         state.spawnTimer = state.spawnInterval * (0.75 + Math.random() * 0.5);
       }
@@ -1492,6 +1533,10 @@
           const lvl = state.boss.isStoryBoss ? (3 + Math.floor(Math.random() * 3)) : 5;
           const z = window.Entities.createZombie(Math.min(5, lvl), lane);
           z.z = 0.24;
+          if (state.boss.isPlanettaBoss) {
+            z.isUfo = true;
+            z.shootTimer = 1.8 + Math.random() * 1.4;
+          }
           state.zombies.push(z);
           window.Entities.spawnParticles(state.particles, state.boss.x + lane * 45, state.boss.y - 20, '#b85cff', 10, 0.9);
         },
@@ -1540,9 +1585,21 @@
       );
     }
 
-    // Actualizar Zombies
+    // Actualizar Zombies (y disparos cada 3s si van en naves OVNI de mapas Cap. 2)
     for (let i = 0; i < state.zombies.length; i++) {
-      window.Entities.updateZombie(state.zombies[i], dt, W, H, (dmg) => damagePlayer(dmg));
+      const z = state.zombies[i];
+      window.Entities.updateZombie(z, dt, W, H, (dmg) => damagePlayer(dmg));
+      if (z.isUfo && !z.dead) {
+        z.shootTimer -= dt;
+        if (z.shootTimer <= 0) {
+          z.shootTimer = 3.0;
+          const targetX = W * (0.22 + Math.random() * 0.56);
+          const orb = window.Entities.createToxicOrb(z.x, z.y - 16 * z.scale, targetX, H - 20);
+          orb.damage = 7 + Math.min(6, z.level);
+          orb.duration = 2.5;
+          state.orbs.push(orb);
+        }
+      }
     }
     state.zombies = state.zombies.filter((z) => !z.dead);
 
@@ -1608,7 +1665,7 @@
       ctx.translate(-state.mouseX, -state.mouseY);
     }
 
-    if (state.screen === 'menu' || state.screen === 'chapters' || state.screen === 'rules' || state.screen === 'story-select' || state.screen === 'ch2-select' || state.screen === 'map-select') {
+    if (state.screen === 'menu' || state.screen === 'chapters' || state.screen === 'rules' || state.screen === 'story-select' || state.screen === 'ch2-select' || state.screen === 'map-chapters' || state.screen === 'map-select') {
       window.Sprites.drawNightHighway(ctx, W, H, state.time);
       ctx.restore();
       return;
@@ -1623,13 +1680,19 @@
     if (state.currentMapId === 'highway') {
       const lampsState = (state.mode === 'normal' || state.mode === 'infinite') ? state.brokenLamps : null;
       window.Sprites.drawNightHighway(ctx, W, H, state.time, lampsState);
+    } else if (state.mapPack === 'ch2' && (state.mode === 'normal' || state.mode === 'infinite')) {
+      window.Ch2Maps.drawMap(ctx, state.currentMapId, W, H, state.time);
     } else {
       window.StoryMaps.drawMap(ctx, state.currentMapId, W, H, state.time);
     }
 
     // 2. Boss al fondo (si está activo)
     if (state.boss && !state.boss.dead) {
-      window.Sprites.drawBoss(ctx, state.boss, state.time);
+      if (state.boss.isPlanettaBoss) {
+        window.Sprites.drawPlanettaBoss(ctx, state.boss, state.time);
+      } else {
+        window.Sprites.drawBoss(ctx, state.boss, state.time);
+      }
     }
 
     // 3. Botiquines en la carretera
@@ -1640,7 +1703,11 @@
     // 4. Zombies ordenados de fondo (z pequeño) a frente (z grande)
     const backToFront = [...state.zombies].sort((a, b) => a.z - b.z);
     for (let i = 0; i < backToFront.length; i++) {
-      window.Sprites.drawZombie(ctx, backToFront[i], state.time);
+      if (backToFront[i].isUfo) {
+        window.Sprites.drawUfoZombie(ctx, backToFront[i], state.time);
+      } else {
+        window.Sprites.drawZombie(ctx, backToFront[i], state.time);
+      }
     }
 
     // 5. Bolas tóxicas del Boss
@@ -1911,13 +1978,16 @@
   document.getElementById('btn-eez-right').addEventListener('click', () => window.Chapter2.rotateEEZ(1));
   document.getElementById('btn-chapters-back').addEventListener('click', () => setScreen('menu'));
   document.getElementById('btn-levels-back').addEventListener('click', () => setScreen('menu'));
-  document.getElementById('btn-maps-back').addEventListener('click', () => setScreen('menu'));
+  document.getElementById('btn-maps-back').addEventListener('click', () => setScreen('map-chapters'));
+  document.getElementById('btn-map-chapters-back').addEventListener('click', () => setScreen('menu'));
+  document.getElementById('btn-maps-ch1').addEventListener('click', () => openMapSelector('ch1'));
+  document.getElementById('btn-maps-ch2').addEventListener('click', () => openMapSelector('ch2'));
   document.getElementById('btn-skip-cutscene').addEventListener('click', (e) => {
     e.stopPropagation();
     window.Cutscenes.skip();
   });
-  document.getElementById('btn-play').addEventListener('click', () => openMapSelector('normal'));
-  document.getElementById('btn-infinite').addEventListener('click', () => openMapSelector('infinite'));
+  document.getElementById('btn-play').addEventListener('click', () => openMapChapterPicker('normal'));
+  document.getElementById('btn-infinite').addEventListener('click', () => openMapChapterPicker('infinite'));
   document.getElementById('btn-rules').addEventListener('click', () => setScreen('rules'));
   document.getElementById('btn-rules-back').addEventListener('click', () => setScreen('menu'));
 
@@ -1934,7 +2004,7 @@
     else startGame(state.mode);
   });
   document.getElementById('btn-gameover-menu').addEventListener('click', () => setScreen('menu'));
-  document.getElementById('btn-victory-infinite').addEventListener('click', () => openMapSelector('infinite'));
+  document.getElementById('btn-victory-infinite').addEventListener('click', () => openMapChapterPicker('infinite'));
   document.getElementById('btn-victory-menu').addEventListener('click', () => setScreen('menu'));
 
   ui.btnMute.addEventListener('click', () => {
@@ -1980,7 +2050,7 @@
   refreshRecordsUI();
   buildStoryLevelSelector();
   buildCh2LevelSelector();
-  buildMapSelector();
+  buildMapSelector('ch1');
   window.Sprites.drawMenuLogo(logoCanvas);
   if (document.fonts && document.fonts.ready) {
     document.fonts.ready.then(() => window.Sprites.drawMenuLogo(logoCanvas));

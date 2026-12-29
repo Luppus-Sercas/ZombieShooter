@@ -404,6 +404,100 @@ window.Sprites = (function () {
     }
   }
 
+  /* ---------- ZOMBIE EN NAVE OVNI (MAPAS CAPÍTULO 2 EN NORMAL/INFINITO) ---------- */
+  function drawUfoZombie(ctx, z, time) {
+    const tier = getTier(z.level);
+    const s = Math.max(0.42, z.scale * 0.92);
+    const cx = Math.floor(z.x + Math.sin(time * 2.6 + z.animSeed) * 10 * s);
+    const cy = Math.floor(z.y - 22 * s + Math.cos(time * 3.1 + z.animSeed) * 4);
+    const hitFlash = z.hitFlashTimer > 0;
+
+    const w = Math.max(16, Math.round(44 * s));
+    const h = Math.max(6, Math.round(12 * s));
+    const domeW = Math.max(10, Math.round(24 * s));
+    const domeH = Math.max(8, Math.round(14 * s));
+
+    // Cúpula de cristal con cabeza de zombi dentro (zona de HEADSHOT)
+    ctx.fillStyle = hitFlash ? '#ffffff' : '#5ee6ff';
+    ctx.fillRect(cx - Math.floor(domeW / 2), cy - domeH, domeW, domeH);
+    if (!hitFlash) {
+      ctx.fillStyle = tier.skin;
+      ctx.fillRect(cx - Math.floor(domeW * 0.32), cy - Math.floor(domeH * 0.8), Math.max(4, Math.floor(domeW * 0.64)), Math.max(4, Math.floor(domeH * 0.72)));
+      ctx.fillStyle = tier.eye;
+      const es = Math.max(1, Math.floor(2 * s));
+      ctx.fillRect(cx - Math.floor(domeW * 0.18), cy - Math.floor(domeH * 0.52), es, es);
+      ctx.fillRect(cx + Math.floor(domeW * 0.08), cy - Math.floor(domeH * 0.52), es, es);
+    }
+
+    // Platillo metálico del OVNI
+    ctx.fillStyle = hitFlash ? '#ffffff' : (z.level >= 4 ? '#8a2be2' : '#6f7e9c');
+    ctx.fillRect(cx - Math.floor(w / 2), cy - Math.floor(h / 2), w, h);
+    if (!hitFlash) {
+      ctx.fillStyle = z.level >= 4 ? '#ffd93b' : '#39ff74';
+      const ls = Math.max(2, Math.floor(4 * s));
+      ctx.fillRect(cx - Math.floor(w * 0.36), cy, ls, Math.max(2, Math.floor(3 * s)));
+      ctx.fillRect(cx - Math.floor(ls / 2), cy, ls, Math.max(2, Math.floor(3 * s)));
+      ctx.fillRect(cx + Math.floor(w * 0.28), cy, ls, Math.max(2, Math.floor(3 * s)));
+    }
+
+    // Hitboxes (cúpula/cabeza = headshot 2x, platillo = cuerpo)
+    const pad = Math.max(3, Math.round(4 * s));
+    z.headRect = { x: cx - Math.floor(domeW / 2) - pad, y: cy - domeH - pad, w: domeW + pad * 2, h: domeH + pad };
+    z.bodyRect = { x: cx - Math.floor(w / 2) - pad, y: cy - Math.floor(h / 2), w: w + pad * 2, h: h + pad * 2 };
+
+    // Barra de vida
+    if (z.hp < z.maxHp || z.level >= 2) {
+      const barW = Math.max(18, Math.round(32 * s));
+      const barX = cx - Math.floor(barW / 2);
+      const barY = cy - domeH - 7;
+      ctx.fillStyle = '#090d16';
+      ctx.fillRect(barX - 1, barY - 1, barW + 2, 5);
+      const ratio = Math.max(0, z.hp / z.maxHp);
+      ctx.fillStyle = ratio > 0.45 ? '#39e56a' : '#ff3b4a';
+      ctx.fillRect(barX, barY, Math.ceil(barW * ratio), 3);
+    }
+  }
+
+  /* ---------- BOSS PLANETTA ZOMBI (MAPAS CAPÍTULO 2 EN MODO NORMAL) ---------- */
+  function drawPlanettaBoss(ctx, boss, time) {
+    const cx = Math.floor(boss.x);
+    const cy = Math.floor(boss.y - 46 + Math.sin(time * 2.6) * 4);
+    const hitFlash = boss.hitFlashTimer > 0;
+    const isCasting = boss.castAnimTimer > 0;
+
+    // Aura verde-roja pulsante
+    ctx.fillStyle = isCasting ? 'rgba(255, 55, 70, 0.28)' : 'rgba(72, 255, 110, 0.20)';
+    ctx.beginPath(); ctx.arc(cx, cy, 76, 0, Math.PI * 2); ctx.fill();
+
+    // Esfera del Planetta Zombi
+    ctx.fillStyle = hitFlash ? '#ffffff' : '#29a840';
+    ctx.beginPath(); ctx.arc(cx, cy, 62, 0, Math.PI * 2); ctx.fill();
+
+    if (!hitFlash) {
+      ctx.fillStyle = '#1b7a2c';
+      ctx.fillRect(cx - 42, cy - 34, 20, 14);
+      ctx.fillRect(cx + 20, cy + 12, 18, 12);
+      // 2 Ojos rojos brillantes (zona de DOBLE DAÑO)
+      ctx.fillStyle = '#ff293b';
+      ctx.fillRect(cx - 32, cy - 16, 20, 15);
+      ctx.fillRect(cx + 12, cy - 16, 20, 15);
+      ctx.fillStyle = '#fff099';
+      ctx.fillRect(cx - 24, cy - 10, 6, 5);
+      ctx.fillRect(cx + 20, cy - 10, 6, 5);
+      // Boca zombi con dientes
+      ctx.fillStyle = '#14080e';
+      ctx.fillRect(cx - 28, cy + 16, 56, 16);
+      ctx.fillStyle = '#e8f5e9';
+      for (let tx = -22; tx <= 18; tx += 14) {
+        ctx.fillRect(cx + tx, cy + 16, 8, 6);
+      }
+    }
+
+    // Ojos rojos = headRect (2x daño), resto del planeta = bodyRect
+    boss.headRect = { x: cx - 36, y: cy - 20, w: 72, h: 24 };
+    boss.bodyRect = { x: cx - 60, y: cy - 60, w: 120, h: 120 };
+  }
+
   /* ---------- BOSS FINAL PIXEL ART ---------- */
   function drawBoss(ctx, boss, time) {
     const cx = Math.floor(boss.x);
@@ -1196,7 +1290,9 @@ window.Sprites = (function () {
     drawNightHighway,
     getLampHitboxes,
     drawZombie,
+    drawUfoZombie,
     drawBoss,
+    drawPlanettaBoss,
     drawToxicOrb,
     drawMedkit,
     drawFirstPersonWeapon,
