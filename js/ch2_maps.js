@@ -40,13 +40,105 @@ window.Ch2Maps = (function () {
     }
   }
 
+  function drawMarsPlanet(ctx, cx, cy, r) {
+    // Atmósfera rojiza polvorienta
+    ctx.fillStyle = 'rgba(235, 100, 55, 0.16)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, r + Math.max(4, r * 0.14), 0, Math.PI * 2);
+    ctx.fill();
+
+    // Esfera principal roja terracota
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+
+    ctx.fillStyle = '#cc4a2b';
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+    // Bandas de polvo desértico horizontales
+    ctx.fillStyle = '#e0683c';
+    ctx.fillRect(cx - r, cy - r * 0.45, r * 2, r * 0.24);
+    ctx.fillRect(cx - r, cy + r * 0.22, r * 2, r * 0.2);
+
+    // Zonas volcánicas oscuras y gran cañón ecuatorial (Valles Marineris)
+    ctx.fillStyle = '#8a2614';
+    ctx.fillRect(cx - r * 0.65, cy - r * 0.08, r * 1.15, Math.max(3, r * 0.13));
+    ctx.fillRect(cx - r * 0.25, cy + r * 0.05, r * 0.65, Math.max(2, r * 0.09));
+    ctx.fillRect(cx + r * 0.22, cy - r * 0.55, r * 0.42, r * 0.24);
+
+    // Casquetes polares helados (arriba y abajo)
+    ctx.fillStyle = '#f2e8df';
+    ctx.fillRect(cx - r * 0.42, cy - r, r * 0.84, Math.max(3, r * 0.18));
+    ctx.fillRect(cx - r * 0.34, cy + r * 0.84, r * 0.68, Math.max(2, r * 0.18));
+
+    // Sombra creciente a la derecha
+    ctx.fillStyle = 'rgba(35, 8, 6, 0.36)';
+    ctx.beginPath();
+    ctx.arc(cx + r * 0.45, cy + r * 0.08, r * 0.95, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
   function drawZombiePlanetGlow(ctx, cx, cy, r, time) {
-    const pulse = Math.sin(time * 3) * 3;
-    ctx.fillStyle = 'rgba(72, 255, 110, 0.16)';
+    const pulse = Math.sin(time * 3.2) * 3;
+
+    // Aura radiactiva verde-ácida
+    ctx.fillStyle = 'rgba(72, 255, 110, 0.15)';
     ctx.beginPath();
     ctx.arc(cx, cy, r + 14 + pulse, 0, Math.PI * 2);
     ctx.fill();
-    drawPlanet(ctx, cx, cy, r, '#2ab842', '#176e26', '#69ff7a');
+
+    // Parte trasera del anillo alienígena de gas tóxico y asteroides
+    ctx.save();
+    ctx.strokeStyle = 'rgba(130, 255, 95, 0.48)';
+    ctx.lineWidth = Math.max(3, r * 0.14);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r * 1.75, r * 0.36, -0.24, Math.PI, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // Esfera del Planeta Zombi con grietas de ácido neón y manchas moradas orgánicas
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, r, 0, Math.PI * 2);
+    ctx.clip();
+
+    ctx.fillStyle = '#1f8a34';
+    ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
+
+    // Continentes / placas orgánicas moradas oscuras
+    ctx.fillStyle = '#3a1b4d';
+    ctx.fillRect(cx - r * 0.68, cy - r * 0.46, r * 0.56, r * 0.36);
+    ctx.fillRect(cx + r * 0.12, cy - r * 0.24, r * 0.58, r * 0.42);
+    ctx.fillRect(cx - r * 0.36, cy + r * 0.24, r * 0.62, r * 0.34);
+
+    // Grietas luminosas de energía zombi verde neón cruzando la superficie
+    ctx.fillStyle = '#8cff66';
+    ctx.fillRect(cx - r * 0.55, cy - r * 0.12, r * 0.9, Math.max(2, r * 0.08));
+    ctx.fillRect(cx - r * 0.1, cy - r * 0.62, Math.max(2, r * 0.08), r * 1.15);
+    ctx.fillRect(cx + r * 0.2, cy + r * 0.16, r * 0.45, Math.max(2, r * 0.07));
+
+    // Pequeños cráteres ácidos brillantes
+    ctx.fillStyle = '#d4ff9e';
+    ctx.fillRect(cx - r * 0.4, cy + r * 0.32, Math.max(3, r * 0.12), Math.max(3, r * 0.12));
+    ctx.fillRect(cx + r * 0.28, cy - r * 0.44, Math.max(3, r * 0.12), Math.max(3, r * 0.12));
+
+    // Sombra lateral
+    ctx.fillStyle = 'rgba(8, 22, 12, 0.38)';
+    ctx.beginPath();
+    ctx.arc(cx + r * 0.48, cy + r * 0.15, r * 0.92, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // Parte delantera del anillo tóxico pasando por delante del planeta
+    ctx.save();
+    ctx.strokeStyle = 'rgba(150, 255, 115, 0.65)';
+    ctx.lineWidth = Math.max(3, r * 0.14);
+    ctx.beginPath();
+    ctx.ellipse(cx, cy, r * 1.75, r * 0.36, -0.24, 0, Math.PI);
+    ctx.stroke();
+    ctx.restore();
   }
 
   function drawMoonSurface(ctx, W, H, time, showCentral) {
@@ -55,7 +147,7 @@ window.Ch2Maps = (function () {
     drawStars(ctx, W, 110, time, 46, 1);
 
     // Marte rojo al fondo en el cielo lunar
-    drawPlanet(ctx, 372, 42, 20, '#d95338', '#8f2c1b', '#f0825b');
+    drawMarsPlanet(ctx, 372, 42, 20);
 
     // Suelo gris lunar con cráteres
     ctx.fillStyle = '#5e6473';
@@ -281,13 +373,13 @@ window.Ch2Maps = (function () {
         ctx.fillStyle = '#07040d';
         ctx.fillRect(0, 0, W, H);
         drawStars(ctx, W, H, time, 55, 4);
-        drawPlanet(ctx, W / 2, 88, 56, '#d95338', '#8f2c1b', '#f0825b');
+        drawMarsPlanet(ctx, W / 2, 88, 56);
         break;
       case 'mars_entry':
         ctx.fillStyle = '#170709';
         ctx.fillRect(0, 0, W, H);
         drawStars(ctx, W, H, time, 35, 5);
-        drawPlanet(ctx, W / 2, 165, 118, '#c7462c', '#7d2415', '#eb7a54');
+        drawMarsPlanet(ctx, W / 2, 165, 118);
         break;
       case 'mars_central':
         drawMarsSurface(ctx, W, H, time);
@@ -344,6 +436,7 @@ window.Ch2Maps = (function () {
     drawMap,
     drawStars,
     drawPlanet,
+    drawMarsPlanet,
     drawZombiePlanetGlow
   };
 })();
